@@ -17,3 +17,8 @@ The local HTTP server remains independent of the supervised LAN generation. The 
 
 ## Native skills
 `internal/skills` owns the static registry, descriptors and deterministic execution. A2A card generation and dispatch share the registry. `internal/securetransport` maintains independent extra skill grants. `agentcell call` performs bounded pre-RPC discovery/card inspection; execution remains A2A SendMessage. This is capability selection by a CLI caller, not an autonomous planner.
+
+## Cognition preview
+The optional stdlib-only internal/cognition adapter is invoked by a separate local CLI command. It does not import network, skill or trust modules. Model output may suggest a skill in text but cannot execute one. Durable tasks, structured planning and policy-checked delegation are later stages.
+
+The local chat REPL owns one in-memory cognition Session. It shares the HTTPS client with think, retains bounded completed message pairs, and handles slash commands locally. No network-kernel or task-execution dependencies are introduced.

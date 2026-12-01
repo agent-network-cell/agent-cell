@@ -63,12 +63,13 @@ jobs:
             done
           done
           cp docs/TRY-A2A.md dist/README.md
+          cp docs/COGNITION.md dist/COGNITION.md
           cd dist
           sha256sum agentcell-* > SHA256SUMS.txt
       - name: Upload executable packages
         uses: actions/upload-artifact@v4
         with:
-          name: agentcell-skills-preview
+          name: agentcell-chat-preview
           path: dist/
           if-no-files-found: error
           retention-days: 30
