@@ -28,3 +28,6 @@ The #8 and #9 PRs were merged into their respective development branches, not ma
 
 ## Cognition preview
 Local Linux Go 1.23.2 go test -race -count=3 ./internal/cognition and go vet passed on HTTPS mock tests. Source blob hashes: client.go 8c945b1c25d286dcacb18cc83c4d603b3fde9346, client_test.go cf6817769811653d5c750efc4678ad60161a6913. DNS lookup for configured provider failed in local container; no live request or credential transmission. Full CI pending at commit creation.
+
+## 同机发现与 Windows 验收
+提交 6be183a 的 CI run 46616444459：Linux 原生编译、vet、单元测试及真实双进程 --local-only 验收通过（job 142534670065）；Windows 对应完整验收通过（job 142534670123）。日志均输出 PASS: same-host local-only discovery, reciprocal pinned mTLS, skill routing, revocation and diagnostics。Linux race 和真实隔离 IPv4 迁移也通过。macOS 排队，六平台包尚未完成；因此后续提交将已通过本平台验收的原生可执行文件独立打包，完整六平台门禁不变。此结果不是用户物理 Windows 设备的 mDNS 实测。

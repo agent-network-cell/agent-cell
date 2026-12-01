@@ -14,6 +14,11 @@ type Status struct {
 	Enabled bool `json:"enabled"`
 	SecureEndpoint string `json:"secure_endpoint,omitempty"`
 	Peers []Peer `json:"peers"`
+	LocalEnabled bool `json:"local_enabled"`
+	LocalEndpoint string `json:"local_endpoint,omitempty"`
+	LocalPeers []Peer `json:"local_peers,omitempty"`
+	LocalError string `json:"local_error,omitempty"`
+	MDNSError string `json:"mdns_error,omitempty"`
 }
 
 // List reads the local node's observation table, never an advertised endpoint.

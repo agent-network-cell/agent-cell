@@ -30,3 +30,6 @@ Mock HTTPS: second request includes completed first pair, failed/unsafe reply le
 
 ## Local task tests
 Verify submission idempotency and conflicts, persisted output across Store reopen, concurrent run claims, cancel/run race, pending cancellation, timeout, owner mismatch, invalid IDs, corrupt records and interrupted claim refusal. Native CLI smoke across separate processes; existing network/skill/chat gates retained. Actual power-loss durability and remote A2A Tasks remain outside this preview.
+
+## 同机发现
+验证租约登记、自身过滤、过期、正常清理、非法记录、mDNS 不能导入回环地址。每个平台 CI 真实启动两个 --local-only 进程，验证自动发现、双向授权、ID-only Echo、能力路由、撤销和 doctor。网络命名空间测试用独立缓存，确保继续验证真实 LAN。

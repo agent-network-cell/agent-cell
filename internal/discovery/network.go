@@ -76,10 +76,28 @@ func SecureTargets(peers []Peer, id string, onLink func(net.IP) bool) []string {
 		if p.ID!=id || p.Access!="mtls" || p.Port<1 || p.Port>65535 { continue }
 		for _,a:=range p.Addresses {
 			ip:=net.ParseIP(a)
-			if !PrivateIPv4(ip) || !onLink(ip) { continue }
+			if p.Source=="local" {
+				if a!="127.0.0.1" {continue}
+			} else if !PrivateIPv4(ip) || !onLink(ip) { continue }
 			u:="https://"+net.JoinHostPort(ip.String(),strconv.Itoa(p.Port))
 			if !seen[u] && len(out)<8 { out=append(out,u);seen[u]=true }
 		}
+	}
+	return out
+}
+
+// InterfaceReport describes actual eligible candidates and the deterministic selection.
+type InterfaceReport struct {
+	Name string `json:"name"`
+	Index int `json:"index"`
+	IP string `json:"ipv4"`
+	Prefix string `json:"prefix"`
+	Selected bool `json:"selected"`
+}
+func Interfaces() []InterfaceReport {
+	out:=make([]InterfaceReport,0)
+	for i,lan:=range candidates(){
+		out=append(out,InterfaceReport{Name:lan.Interface.Name,Index:lan.Interface.Index,IP:lan.IP.String(),Prefix:lan.Prefix,Selected:i==0})
 	}
 	return out
 }

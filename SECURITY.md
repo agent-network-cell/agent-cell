@@ -33,3 +33,6 @@ No new network listeners or remote model access. The console sends retained cont
 
 ## Task journal boundary
 Only explicit local CLI commands access task records; no network or model write access. Identity ownership and strict hex IDs checked, input/record sizes bounded, no arbitrary code or external I/O. Plaintext task inputs/results remain private filesystem data; current configured API key is blocked at submission, not a general secret detector. Local administrators are trusted; no protection against hostile local filesystem mutation. Pending cancellation and execution share one exclusive claim. No automatic replay; power-loss durability and hostile/shared filesystem behavior are not guaranteed.
+
+## 同机发现
+本地登记目录是提示源而不是信任根。所有记录未验证，自动拨号仅限本地来源的字面 127.0.0.1 或已筛选的 mDNS 私有直连地址。每次调用仍须双向指纹认证和技能授权。缓存目录依赖 OS 用户权限，不能用于共享用户之间隔离；禁止把不同网络命名空间的缓存视为同一网络。短租约可能在崩溃后残留，不代表在线；有界扫描和认证探测限制风险。未自动清理其他进程的记录。

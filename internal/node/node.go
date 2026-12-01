@@ -77,7 +77,7 @@ func serveLocal(ctx context.Context, listener net.Listener, id identity.Public, 
 		_ = json.NewEncoder(w).Encode(status())
 	}))
 	mux.Handle("/", Handler(id))
-	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-tasks-preview")
+	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-local-preview")
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()

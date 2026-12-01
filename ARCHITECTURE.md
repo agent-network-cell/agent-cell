@@ -25,3 +25,6 @@ The local chat REPL owns one in-memory cognition Session. It shares the HTTPS cl
 
 ## Local task runtime
 internal/tasks composes the existing pure skills registry with an immutable filesystem journal. CLI submit/run/get/list/cancel operate on it directly; no model, LAN API or background scheduler dependency. Hard-link publication provides exclusive claim and complete record visibility on supported local filesystems.
+
+## 同机发现与诊断
+独立回环 mTLS 监听与 LAN supervisor 并行；本地状态 API 增加 local_endpoint/local_peers，LAN 原字段不变。CLI 按能力或身份先认证本地候选，再回退 mDNS；doctor 和 interfaces 只读诊断。

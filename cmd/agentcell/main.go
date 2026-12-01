@@ -24,7 +24,7 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/skills"
 )
 
-const version = "0.1.0-tasks-preview"
+const version = "0.1.0-local-preview"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -34,7 +34,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|send|call|skills|peers|trust|think|chat|tasks|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|call|skills|peers|trust|think|chat|tasks|doctor|interfaces|version> [flags]")
 	}
 	if args[0] == "chat" {
 		return chatCommand(args[1:])
@@ -52,6 +52,8 @@ func run(args []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {return err}
 	defaultDir := filepath.Join(home,".agentcell")
+	if args[0]=="doctor"{return doctorCommand(args[1:],defaultDir)}
+	if args[0]=="interfaces"{if len(args)!=1{return errors.New("interfaces takes no arguments")};return json.NewEncoder(os.Stdout).Encode(discovery.Interfaces())}
 	if args[0]=="tasks"{return tasksCommand(args[1:],defaultDir)}
 	if args[0] == "trust" {
 		return trustCommand(args[1:])
@@ -70,7 +72,7 @@ func run(args []string) error {
 		if err := fs.Parse(args[1:]); err != nil { return err }
 		if !skills.Valid(*skill){return errors.New("unknown skill")}
 		if fs.NArg() != 1 { return errors.New("usage: agentcell send --peer FINGERPRINT [--data DIR] MESSAGE") }
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		var reply string
 		var err error
@@ -79,21 +81,18 @@ func run(args []string) error {
 			if *data=="" {*data=defaultDir}
 			store:=securetransport.Store{Dir:*data}
 			if !store.AllowedSkill(*peer,*skill) {return errors.New("peer skill has no local permission")}
-			if *to=="" {
-				id,err:=identity.Load(*data)
-				if err!=nil {return err}
-				peers,err:=discovery.Scan(ctx,id.ID)
-				if err!=nil {return err}
-				targets:=discovery.SecureTargets(peers,*peer,discovery.OnLink)
-				if len(targets)==0 {return errors.New("no on-link mTLS endpoint discovered for peer; use --to for manual fallback")}
-				// Choose one observed endpoint. Do not retry an uncertain RPC.
-				*to=targets[0]
-			}
 			key, e := identity.LoadKey(*data)
 			if e != nil { return e }
 			cert, e := securetransport.Certificate(key)
 			if e != nil { return e }
-			reply, err = a2aapi.SendSecureSkill(ctx, *to, fs.Arg(0), *peer,*skill, cert, securetransport.Store{Dir: *data})
+			if *to==""{
+				id,e:=identity.Load(*data)
+				if e!=nil{return e}
+				_,target,e:=resolveProvider(ctx,id.ID,*peer,*skill,cert,store)
+				if e!=nil{return e}
+				*to=target
+			}
+			reply, err = a2aapi.SendSecureSkill(ctx, *to, fs.Arg(0), *peer,*skill, cert, store)
 		} else {
 			if *peer != "" || *data != "" || *skill!="echo" { return errors.New("explicit peer, data or non-Echo skill requires HTTPS") }
 			reply, err = a2aapi.Send(ctx, *to, fs.Arg(0))
@@ -105,17 +104,17 @@ func run(args []string) error {
 	if args[0]=="peers" {
 		fs:=flag.NewFlagSet("peers",flag.ContinueOnError)
 		from:=fs.String("from","","optional running node loopback address")
+		localOnly:=fs.Bool("local",false,"scan same-user local records only")
 		data:=fs.String("data",defaultDir,"local identity directory")
 		if err:=fs.Parse(args[1:]); err!=nil {return err}
 		if fs.NArg()!=0 {return errors.New("usage: agentcell peers --from 127.0.0.1:8787")}
 		ctx,cancel:=context.WithTimeout(context.Background(),6*time.Second)
 		defer cancel()
+		if *from!="" && *localOnly{return errors.New("--local conflicts with --from")}
 		if *from=="" {
 			id,err:=identity.Load(*data)
 			if err!=nil && !errors.Is(err,os.ErrNotExist) {return err}
-			peers,err:=discovery.Scan(ctx,id.ID)
-			if err!=nil {return err}
-			return json.NewEncoder(os.Stdout).Encode(discovery.Status{Enabled:true,Peers:peers})
+			return json.NewEncoder(os.Stdout).Encode(scanStatus(ctx,id.ID,*localOnly))
 		}
 		status,err:=discovery.List(ctx,*from)
 		if err!=nil {return err}
@@ -124,7 +123,7 @@ func run(args []string) error {
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	dir := fs.String("data", defaultDir, "agent data directory")
 	var name, listen, secureListen *string
-	var discover, offline *bool
+	var discover, offline, localOnly *bool
 	var startName *string
 	switch args[0] {
 	case "init":
@@ -132,7 +131,8 @@ func run(args []string) error {
 	case "start":
 		listen = fs.String("listen", "127.0.0.1:0", "loopback diagnostics address (automatic port by default)")
 		startName=fs.String("name","cell","display name for first start only")
-		offline=fs.Bool("offline",false,"disable LAN discovery and secure listening")
+		offline=fs.Bool("offline",false,"disable discovery and secure listening")
+		localOnly=fs.Bool("local-only",false,"same-user loopback discovery and mTLS only")
 		discover=fs.Bool("discover",true,"advertise identity metadata and secure endpoint over mDNS")
 		secureListen = fs.String("secure-listen", "", "optional mTLS Echo listener (explicit private IPv4:port)")
 	case "info":
@@ -158,6 +158,7 @@ func run(args []string) error {
 	if listen == nil {
 		return json.NewEncoder(os.Stdout).Encode(id)
 	}
+	if *localOnly && (*offline || !*discover || *secureListen!=""){return errors.New("--local-only conflicts with --offline, --discover=false or --secure-listen")}
 	l, err := node.Listen(*listen)
 	if err != nil {
 		return err
@@ -173,7 +174,7 @@ func run(args []string) error {
 	if *secureListen=="" && *discover {
 		key,e:=identity.LoadKey(*dir)
 		if e!=nil {return e}
-		return node.ServeAdaptive(ctx,l,id,key,securetransport.Store{Dir:*dir})
+		return node.ServeHost(ctx,l,id,key,securetransport.Store{Dir:*dir},*localOnly)
 	}
 	if *secureListen=="" {return node.ServeWithDiscovery(ctx,l,id,false)}
 	if err := securetransport.Address(*secureListen, true); err != nil { return err }

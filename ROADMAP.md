@@ -25,3 +25,5 @@ Optional cognition preview: one explicit model reply using OpenAI-compatible HTT
 Interactive cognition preview adds bounded in-memory multi-turn dialogue; durable tasks and permission-checked planning remain future work.
 
 Local task preview: persisted native skill requests, exclusive claims, results and explicit lifecycle. Next: structured model plans checked against policy, task delegation, durable remote task protocol and cancellation/recovery.
+
+同机发现与诊断优先补齐 Windows 可用性；多网卡发布、真实 Windows mDNS 验证与网络安全审计仍待完成。

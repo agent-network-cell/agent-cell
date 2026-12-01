@@ -19,6 +19,10 @@ import (
 // ServeAdaptive leaves local diagnostics alive while the optional LAN session
 // is replaced. No reinitialization of identity or trust occurs on network change.
 func ServeAdaptive(ctx context.Context, local net.Listener, id identity.Public, key ed25519.PrivateKey, store securetransport.Store) error {
+	return serveAdaptive(ctx,local,id,key,store,func(s discovery.Status)discovery.Status{return s})
+}
+
+func serveAdaptive(ctx context.Context, local net.Listener,id identity.Public,key ed25519.PrivateKey,store securetransport.Store,decorate func(discovery.Status)discovery.Status)error{
 	ctx,cancel:=context.WithCancel(ctx)
 	defer cancel()
 	table:=discovery.NewTable(id.ID)
@@ -54,7 +58,7 @@ func ServeAdaptive(ctx context.Context, local net.Listener, id identity.Public, 
 		done:=make(chan struct{})
 		go func(){
 			defer close(done)
-			err:=a2aapi.ServeSecure(sessionCtx,listener,id.Name,"0.1.0-tasks-preview",cert,store)
+			err:=a2aapi.ServeSecure(sessionCtx,listener,id.Name,"0.1.0-local-preview",cert,store)
 			stop()
 			listener.Close()
 			endpoint.Store("")
@@ -71,7 +75,7 @@ func ServeAdaptive(ctx context.Context, local net.Listener, id identity.Public, 
 		current:=endpoint.Load().(string)
 		peers:=table.Snapshot(time.Now())
 		if current=="" {peers=[]discovery.Peer{}}
-		return discovery.Status{Enabled:current!="",SecureEndpoint:current,Peers:peers}
+		return decorate(discovery.Status{Enabled:current!="",SecureEndpoint:current,Peers:peers})
 	})
 	cancel()
 	<-networkDone
