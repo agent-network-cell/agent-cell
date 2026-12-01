@@ -37,3 +37,6 @@ An explicitly invoked local think command sends a single HTTPS OpenAI-compatible
 
 ## Interactive cognition session
 Local chat constructs system/user/assistant messages in RAM, retaining completed pairs only. At most 12 completed pairs and 48 KiB of retained/request conversation text excluding the fixed system prompt; old whole pairs are discarded. Reset is local only. Each turn makes one non-streaming request with the current context. No execution rights, network protocol or persistent task changes.
+
+## Local task journal
+Local CLI task records are distinct from A2A protocol Tasks. Each is bound to the local identity fingerprint, with immutable request, exclusive run/cancel claim, and optional terminal result. Same ID and identical input/skill/timeout is idempotent; different payload fails. Claimed without result is running_or_interrupted and is never replayed automatically. Native skills only.

@@ -23,3 +23,5 @@ Native skills preview: bounded compiled functions, per-peer skill permissions an
 Optional cognition preview: one explicit model reply using OpenAI-compatible HTTPS. Persistent task runtime remains the next architectural gate before autonomous tool execution/delegation. Model suggestions are not authorization.
 
 Interactive cognition preview adds bounded in-memory multi-turn dialogue; durable tasks and permission-checked planning remain future work.
+
+Local task preview: persisted native skill requests, exclusive claims, results and explicit lifecycle. Next: structured model plans checked against policy, task delegation, durable remote task protocol and cancellation/recovery.

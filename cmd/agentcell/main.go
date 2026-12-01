@@ -24,7 +24,7 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/skills"
 )
 
-const version = "0.1.0-chat-preview"
+const version = "0.1.0-tasks-preview"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -34,7 +34,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|send|call|skills|peers|trust|think|chat|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|call|skills|peers|trust|think|chat|tasks|version> [flags]")
 	}
 	if args[0] == "chat" {
 		return chatCommand(args[1:])
@@ -52,6 +52,7 @@ func run(args []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {return err}
 	defaultDir := filepath.Join(home,".agentcell")
+	if args[0]=="tasks"{return tasksCommand(args[1:],defaultDir)}
 	if args[0] == "trust" {
 		return trustCommand(args[1:])
 	}

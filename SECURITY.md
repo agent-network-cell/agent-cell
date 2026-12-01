@@ -30,3 +30,6 @@ API credentials are process-local environment values, sent only in Authorization
 
 ## Chat console
 No new network listeners or remote model access. The console sends retained context to the configured provider only after user input. Exact API key in prompt/reply is blocked; terminal controls in responses are rejected before committing history. No local transcript persistence or automatic retry; reset does not delete provider data. Environment credentials remain process-local, not a vault. Model output is text only.
+
+## Task journal boundary
+Only explicit local CLI commands access task records; no network or model write access. Identity ownership and strict hex IDs checked, input/record sizes bounded, no arbitrary code or external I/O. Plaintext task inputs/results remain private filesystem data; current configured API key is blocked at submission, not a general secret detector. Local administrators are trusted; no protection against hostile local filesystem mutation. Pending cancellation and execution share one exclusive claim. No automatic replay; power-loss durability and hostile/shared filesystem behavior are not guaranteed.
