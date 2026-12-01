@@ -9,3 +9,6 @@ SDK-based round-trip for ASCII and Unicode; independent use of official SDK reso
 
 ## Discovery preview tests
 Validate self filtering, malformed records, duplicate TXT, address deduplication, refresh, expiration, snapshot isolation and capacity. On a multicast-capable LAN launch two distinct cells with --discover, confirm reciprocal observations, stop one and confirm expiry within 30 seconds of last observation. Verify disabled discovery by default. Real LAN and authenticated A2A remain separate gates.
+
+## Secure Echo preview tests
+Real TLS unit tests: paired clients, unknown caller, wrong target fingerprint, local trust requirement, revocation on existing connection/new handshake, re-pair, invalid trust records/addresses. SDK integration test: TLS Echo with Unicode; unknown and wrong pin rejection; local diagnostics unavailable on HTTPS; non-Echo methods denied; revocation. Native smoke: two independent identities and real private IPv4 listeners, verify reciprocal Echo, persistence/restart, unpaired and revoked rejection. No third-party security review or physical two-device validation yet.
