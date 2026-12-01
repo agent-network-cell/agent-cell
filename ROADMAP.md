@@ -13,3 +13,5 @@
 Suggested eight-week sequence: bootstrap (1), task core (2), A2A (3), discovery (4), trust (5), platform testing (6), robustness (7), release (8). Re-estimate after SDK spike.
 
 v0.2 cognition and memory; v0.3 composition; v0.4 verified skill learning; v0.5 cross-network connectivity. No fixed release dates or performance claims.
+
+Discovery preview: opt-in mDNS hints and local peer table; actual LAN service reachability and trust not implemented yet. Issue #3 remains open until real multicast and physical device testing succeeds.

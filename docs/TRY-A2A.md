@@ -18,3 +18,6 @@ In another PowerShell terminal in the same directory:
 Expected: Hello, Alpha!
 
 For Linux/macOS substitute ./agentcell-linux-amd64 or ./agentcell-darwin-arm64 and use ./alpha. Ctrl+C stops the process. Use a distinct data directory and port for each node. Agent Card: http://127.0.0.1:8787/.well-known/agent-card.json . This is loopback-only Echo, not discovery or authenticated LAN communication. Do not expose the port through a proxy. Never copy or share identity.json; it contains the private seed.
+
+## Discovery preview
+Add `--discover` to both start commands (use distinct identities and ports). In a third terminal run `agentcell peers --from 127.0.0.1:8787`. On multicast-capable networks, the other node appears with trust=unverified and access=loopback-only. No automatic remote calls. Stop one node; its observation should expire within 30 seconds of last refresh.
