@@ -15,6 +15,7 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/a2aapi"
 
 	"github.com/agent-network-cell/agent-cell/internal/identity"
+	"github.com/agent-network-cell/agent-cell/internal/discovery"
 	"github.com/agent-network-cell/agent-cell/internal/node"
 )
 
@@ -28,7 +29,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|send|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|peers|version> [flags]")
 	}
 	if args[0] == "version" {
 		if len(args) != 1 {
@@ -49,6 +50,17 @@ func run(args []string) error {
 		fmt.Println(reply)
 		return nil
 	}
+	if args[0]=="peers" {
+		fs:=flag.NewFlagSet("peers",flag.ContinueOnError)
+		from:=fs.String("from","127.0.0.1:8787","local node address")
+		if err:=fs.Parse(args[1:]); err!=nil {return err}
+		if fs.NArg()!=0 {return errors.New("usage: agentcell peers --from 127.0.0.1:8787")}
+		ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second)
+		defer cancel()
+		status,err:=discovery.List(ctx,*from)
+		if err!=nil {return err}
+		return json.NewEncoder(os.Stdout).Encode(status)
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
@@ -56,11 +68,13 @@ func run(args []string) error {
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	dir := fs.String("data", filepath.Join(home, ".agentcell"), "agent data directory")
 	var name, listen *string
+	var discover *bool
 	switch args[0] {
 	case "init":
 		name = fs.String("name", "", "agent name")
 	case "start":
 		listen = fs.String("listen", "127.0.0.1:8787", "loopback A2A and diagnostics address")
+		discover=fs.Bool("discover",false,"advertise public identity metadata over mDNS")
 	case "info":
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
@@ -93,5 +107,5 @@ func run(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	fmt.Fprintf(os.Stderr, "%s (%s) ready at http://%s (local A2A Echo and diagnostics only)\n", id.Name, id.ID, l.Addr())
-	return node.Serve(ctx, l, id)
+	return node.ServeWithDiscovery(ctx, l, id, *discover)
 }

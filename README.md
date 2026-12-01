@@ -33,3 +33,7 @@ Proposed license: Apache-2.0, pending maintainer confirmation before public publ
 ## Preview executables
 
 Successful CI runs publish an `agentcell-a2a-preview` artifact for six OS/architecture targets. See [test guide](docs/TRY-A2A.md). These are experimental builds, not a stable release.
+
+## Experimental discovery (opt-in)
+
+`agentcell start --data ./alpha --listen 127.0.0.1:8787 --discover` and `agentcell start --data ./beta --listen 127.0.0.1:8788 --discover` advertise public identity hints on the local link. Use `agentcell peers --from 127.0.0.1:8787` to inspect observations. Discovery is off by default. Names, IDs, host addresses and ports become visible to LAN participants when enabled. Every observation is unverified and marked loopback-only; do not connect to advertised IP addresses. A2A still binds loopback; no LAN task execution. Peer table is in-memory and expires after at most 30 seconds without refresh. mDNS can be blocked by firewalls or network isolation.

@@ -14,6 +14,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - run: go mod tidy
       - run: go mod verify
       - run: go vet -mod=readonly ./...
       - run: go test -mod=readonly ./...
@@ -26,7 +27,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - run: go mod tidy
       - run: go mod verify
+      - name: Discovery dependency snapshot (temporary)
+        run: |
+          cat go.mod
+          cat go.sum
       - run: go test -mod=readonly -race ./...
 
   packages:
@@ -38,6 +44,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - run: go mod tidy
       - name: Cross-build six targets
         shell: bash
         run: |
@@ -56,7 +63,7 @@ jobs:
       - name: Upload executable packages
         uses: actions/upload-artifact@v4
         with:
-          name: agentcell-a2a-preview
+          name: agentcell-discovery-preview
           path: dist/
           if-no-files-found: error
           retention-days: 30

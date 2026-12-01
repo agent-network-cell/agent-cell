@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/agent-network-cell/agent-cell/internal/identity"
+	"github.com/agent-network-cell/agent-cell/internal/discovery"
 	"github.com/agent-network-cell/agent-cell/internal/a2aapi"
 )
 
@@ -41,11 +42,26 @@ func Listen(addr string) (net.Listener, error) {
 }
 
 func Serve(ctx context.Context, listener net.Listener, id identity.Public) error {
+	return ServeWithDiscovery(ctx,listener,id,false)
+}
+
+func ServeWithDiscovery(ctx context.Context, listener net.Listener, id identity.Public, enabled bool) error {
 	addr, ok := listener.Addr().(*net.TCPAddr)
 	if !ok || !addr.IP.IsLoopback() {
 		return errors.New("A2A listener must be loopback")
 	}
+	table:=discovery.NewTable(id.ID)
+	if enabled {
+		stop,err:=discovery.Start(ctx,id.ID,id.Name,addr.Port,table)
+		if err!=nil {return err}
+		defer stop()
+	}
 	mux := http.NewServeMux()
+	mux.Handle("GET /v0/local/peers",http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("Content-Type","application/json")
+		w.Header().Set("Cache-Control","no-store")
+		_ = json.NewEncoder(w).Encode(discovery.Status{Enabled:enabled,Peers:table.Snapshot(time.Now())})
+	}))
 	mux.Handle("/", Handler(id))
 	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-dev")
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}

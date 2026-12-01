@@ -9,3 +9,5 @@ require (
 	golang.org/x/mod v0.41.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 )
+
+require github.com/grandcat/zeroconf v1.0.0

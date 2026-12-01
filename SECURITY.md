@@ -6,3 +6,6 @@ Before LAN tasks: implement authenticated transport, explicit pairing, per-skill
 
 ## Loopback A2A experiment
 Only literal loopback listeners and manually specified loopback destinations are permitted. Browser Origin POSTs and non-loopback Host headers are rejected for A2A; request body and concurrent HTTP requests are bounded. The CLI disables redirects and proxies and rejects off-origin interfaces. Loopback is not authentication: other local processes can call Echo. No secrets, shell, files, URLs, external tools or privileged actions are supported. Peer trust and LAN transport remain separate issues. Do not proxy the local interface.
+
+## Discovery preview
+Opt-in `--discover` publishes name, identity hint and local service port through mDNS; OS hostname and interface addresses can also be advertised by the library. It is not proof of identity. Peer entries are bounded, expiring, marked unverified, and never used to dial or grant permission. The loopback-only A2A listener remains unchanged. Do not enable on an untrusted network if these metadata are sensitive.

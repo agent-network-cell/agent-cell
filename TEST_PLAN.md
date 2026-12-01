@@ -6,3 +6,6 @@ v0.1 release gate: A2A official compatibility tests; third-party A2A client/serv
 
 ## Loopback A2A gate
 SDK-based round-trip for ASCII and Unicode; independent use of official SDK resolver/client without Cell CLI; verify advertised skill and protocol; reject non-text, oversized input, external URLs, redirects and browser-originated requests. Run gofmt, go vet, go test, go test -race and cross-platform builds on Go 1.26. Dependency lock must be committed before merge. Third-party implementation/TCK tests remain outstanding.
+
+## Discovery preview tests
+Validate self filtering, malformed records, duplicate TXT, address deduplication, refresh, expiration, snapshot isolation and capacity. On a multicast-capable LAN launch two distinct cells with --discover, confirm reciprocal observations, stop one and confirm expiry within 30 seconds of last observation. Verify disabled discovery by default. Real LAN and authenticated A2A remain separate gates.
