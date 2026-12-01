@@ -19,3 +19,9 @@ The loopback profile uses A2A 1.0 JSON-RPC via official Go SDK v2.9.0. `GET /.we
 
 ## Discovery preview
 DNS-SD service `_agentcell._tcp.local.` uses TXT `cell_version=0.1`, `agent_id`, `name`, `access=loopback-only`. The announced SRV port belongs to the local-only service; it is a hint, NOT a callable LAN endpoint. No automatic card fetch or trust. Only observations with resolved unicast addresses are recorded; each scan refreshes entries, TTL is capped at 30 seconds, and max 256 peer IDs are kept in memory. An unauthenticated advertisement can be spoofed. Opt-in until authenticated transport is available.
+
+## Cell secure Echo profile (experimental)
+A separately configured literal private IPv4 HTTPS endpoint requires TLS 1.3 mutual authentication with a self-signed Ed25519 leaf using the existing Cell identity. Fingerprints are exactly the existing Agent ID algorithm. The initiator pins the expected peer; both peers must have explicit local Echo permission. The secure card declares the mTLS scheme. Only standalone A2A 1.0 SendMessage Echo is authorized; the secure listener never exposes local diagnostics. No automatic trust from discovery. Manual secure endpoint selection precedes authenticated discovery in this preview.
+
+## Zero-configuration preview profile
+A new TXT value `access=mtls` denotes a candidate authenticated HTTPS service; SRV carries the actual bound TLS port and the advertised A address corresponds to the bound private interface. Legacy loopback-only observations remain visible but are never dialed automatically. Lookup by full Agent ID performs a fresh DNS-SD scan, restricts candidates to private IPv4 on attached subnets and uses existing explicit trust plus pinned mTLS before sending a standalone Echo. No automatic retry of an uncertain RPC. Default discovery can be disabled. This is a local-link preview, not global discovery or automatic trust.

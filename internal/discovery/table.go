@@ -60,11 +60,12 @@ func (t *Table) Observe(txt []string, ips []net.IP, port int, ttl uint32, now ti
 		kv[k]=v
 	}
 	id,name:=kv["agent_id"],kv["name"]
-	if !validID(id) || id==t.self || !validName(name) || kv["cell_version"]!="0.1" || kv["access"]!="loopback-only" {return false}
+	if !validID(id) || id==t.self || !validName(name) || kv["cell_version"]!="0.1" || (kv["access"]!="loopback-only" && kv["access"]!="mtls") {return false}
 	addrs:=make([]string,0,8)
 	seen:=make(map[string]bool)
 	for _, ip:=range ips {
 		if ip==nil || !ip.IsGlobalUnicast() || ip.IsLoopback() {continue}
+		if kv["access"]=="mtls" && !PrivateIPv4(ip) {continue}
 		s:=ip.String()
 		if !seen[s] && len(addrs)<8 {addrs=append(addrs,s); seen[s]=true}
 	}
@@ -76,7 +77,7 @@ func (t *Table) Observe(txt []string, ips []net.IP, port int, ttl uint32, now ti
 	defer t.mu.Unlock()
 	t.prune(now)
 	if _,ok:=t.peers[id]; !ok && len(t.peers)>=maxPeers {return false}
-	t.peers[id]=Peer{ID:id,Name:name,Addresses:addrs,Port:port,Access:"loopback-only",Trust:"unverified",LastSeen:now,ExpiresAt:now.Add(age)}
+	t.peers[id]=Peer{ID:id,Name:name,Addresses:addrs,Port:port,Access:kv["access"],Trust:"unverified",LastSeen:now,ExpiresAt:now.Add(age)}
 	return true
 }
 

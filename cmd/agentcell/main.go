@@ -6,6 +6,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
+	"strings"
+	"crypto/tls"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -17,9 +20,10 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/identity"
 	"github.com/agent-network-cell/agent-cell/internal/discovery"
 	"github.com/agent-network-cell/agent-cell/internal/node"
+	"github.com/agent-network-cell/agent-cell/internal/securetransport"
 )
 
-const version = "0.1.0-dev"
+const version = "0.1.0-zero-preview"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -29,7 +33,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|send|peers|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|peers|trust|version> [flags]")
 	}
 	if args[0] == "version" {
 		if len(args) != 1 {
@@ -38,43 +42,84 @@ func run(args []string) error {
 		fmt.Println(version)
 		return nil
 	}
+	home, err := os.UserHomeDir()
+	if err != nil {return err}
+	defaultDir := filepath.Join(home,".agentcell")
+	if args[0] == "trust" {
+		return trustCommand(args[1:])
+	}
 	if args[0] == "send" {
 		fs := flag.NewFlagSet("send", flag.ContinueOnError)
-		to := fs.String("to", "", "explicit loopback Agent base URL")
+		to := fs.String("to", "", "loopback HTTP or private IPv4 HTTPS base URL")
+		peer := fs.String("peer", "", "verified target fingerprint (required for HTTPS)")
+		data := fs.String("data", "", "local identity directory (required for HTTPS)")
 		if err := fs.Parse(args[1:]); err != nil { return err }
-		if fs.NArg() != 1 { return errors.New("usage: agentcell send --to http://127.0.0.1:8787 MESSAGE") }
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if fs.NArg() != 1 { return errors.New("usage: agentcell send --peer FINGERPRINT [--data DIR] MESSAGE") }
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
-		reply, err := a2aapi.Send(ctx, *to, fs.Arg(0))
+		var reply string
+		var err error
+		if *to=="" || strings.HasPrefix(*to, "https://") {
+			if *peer == "" {return errors.New("secure send requires --peer")}
+			if *data=="" {*data=defaultDir}
+			store:=securetransport.Store{Dir:*data}
+			if !store.Allowed(*peer) {return errors.New("peer has no local Echo permission")}
+			if *to=="" {
+				id,err:=identity.Load(*data)
+				if err!=nil {return err}
+				peers,err:=discovery.Scan(ctx,id.ID)
+				if err!=nil {return err}
+				targets:=discovery.SecureTargets(peers,*peer,discovery.OnLink)
+				if len(targets)==0 {return errors.New("no on-link mTLS endpoint discovered for peer; use --to for manual fallback")}
+				// Choose one observed endpoint. Do not retry an uncertain RPC.
+				*to=targets[0]
+			}
+			key, e := identity.LoadKey(*data)
+			if e != nil { return e }
+			cert, e := securetransport.Certificate(key)
+			if e != nil { return e }
+			reply, err = a2aapi.SendSecure(ctx, *to, fs.Arg(0), *peer, cert, securetransport.Store{Dir: *data})
+		} else {
+			if *peer != "" || *data != "" { return errors.New("--peer and --data require HTTPS") }
+			reply, err = a2aapi.Send(ctx, *to, fs.Arg(0))
+		}
 		if err != nil {return err}
 		fmt.Println(reply)
 		return nil
 	}
 	if args[0]=="peers" {
 		fs:=flag.NewFlagSet("peers",flag.ContinueOnError)
-		from:=fs.String("from","127.0.0.1:8787","local node address")
+		from:=fs.String("from","","optional running node loopback address")
+		data:=fs.String("data",defaultDir,"local identity directory")
 		if err:=fs.Parse(args[1:]); err!=nil {return err}
 		if fs.NArg()!=0 {return errors.New("usage: agentcell peers --from 127.0.0.1:8787")}
-		ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second)
+		ctx,cancel:=context.WithTimeout(context.Background(),6*time.Second)
 		defer cancel()
+		if *from=="" {
+			id,err:=identity.Load(*data)
+			if err!=nil && !errors.Is(err,os.ErrNotExist) {return err}
+			peers,err:=discovery.Scan(ctx,id.ID)
+			if err!=nil {return err}
+			return json.NewEncoder(os.Stdout).Encode(discovery.Status{Enabled:true,Peers:peers})
+		}
 		status,err:=discovery.List(ctx,*from)
 		if err!=nil {return err}
 		return json.NewEncoder(os.Stdout).Encode(status)
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	dir := fs.String("data", filepath.Join(home, ".agentcell"), "agent data directory")
-	var name, listen *string
-	var discover *bool
+	dir := fs.String("data", defaultDir, "agent data directory")
+	var name, listen, secureListen *string
+	var discover, offline *bool
+	var startName *string
 	switch args[0] {
 	case "init":
 		name = fs.String("name", "", "agent name")
 	case "start":
-		listen = fs.String("listen", "127.0.0.1:8787", "loopback A2A and diagnostics address")
-		discover=fs.Bool("discover",false,"advertise public identity metadata over mDNS")
+		listen = fs.String("listen", "127.0.0.1:0", "loopback diagnostics address (automatic port by default)")
+		startName=fs.String("name","cell","display name for first start only")
+		offline=fs.Bool("offline",false,"disable LAN discovery and secure listening")
+		discover=fs.Bool("discover",true,"advertise identity metadata and secure endpoint over mDNS")
+		secureListen = fs.String("secure-listen", "", "optional mTLS Echo listener (explicit private IPv4:port)")
 	case "info":
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
@@ -92,10 +137,9 @@ func run(args []string) error {
 		}
 		return json.NewEncoder(os.Stdout).Encode(id)
 	}
-	id, err := identity.Load(*dir)
-	if err != nil {
-		return err
-	}
+	var id identity.Public
+	if listen!=nil {id,err=identity.Ensure(*dir,*startName)} else {id,err=identity.Load(*dir)}
+	if err!=nil {return err}
 	if listen == nil {
 		return json.NewEncoder(os.Stdout).Encode(id)
 	}
@@ -107,5 +151,74 @@ func run(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	fmt.Fprintf(os.Stderr, "%s (%s) ready at http://%s (local A2A Echo and diagnostics only)\n", id.Name, id.ID, l.Addr())
-	return node.ServeWithDiscovery(ctx, l, id, *discover)
+	if *offline {
+		if *secureListen!="" {return errors.New("--offline conflicts with --secure-listen")}
+		return node.ServeWithDiscovery(ctx,l,id,false)
+	}
+	if *secureListen=="" && *discover {
+		lan,e:=discovery.SelectLAN()
+		if e!=nil {
+			fmt.Fprintln(os.Stderr,"LAN discovery unavailable; continuing local-only:",e)
+			return node.ServeWithDiscovery(ctx,l,id,false)
+		}
+		*secureListen=net.JoinHostPort(lan.IP.String(),"0")
+	}
+	if *secureListen=="" {return node.ServeWithDiscovery(ctx,l,id,false)}
+	if err := securetransport.Address(*secureListen, true); err != nil { return err }
+	key, err := identity.LoadKey(*dir)
+	if err != nil { return err }
+	cert, err := securetransport.Certificate(key)
+	if err != nil { return err }
+	secure, err := net.Listen("tcp4", *secureListen)
+	if err != nil { return err }
+	defer secure.Close()
+	fmt.Fprintf(os.Stderr, "%s mTLS Echo at https://%s (explicit pairing required)\n", id.Name, secure.Addr())
+	if *discover {
+		addr:=secure.Addr().(*net.TCPAddr)
+		if _,e:=discovery.LANForIP(addr.IP);e!=nil {
+			fmt.Fprintln(os.Stderr,"mDNS disabled for selected secure address:",e)
+			*discover=false
+		}
+	}
+	return serveBoth(ctx, l, secure, id, *discover, cert, securetransport.Store{Dir: *dir})
+}
+
+func serveBoth(ctx context.Context, local, secure net.Listener, id identity.Public, discover bool, cert tls.Certificate, store securetransport.Store) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, 2)
+	go func() { done <- node.ServeWithEndpoint(ctx, local, id, discover, secure.Addr().(*net.TCPAddr)) }()
+	go func() { done <- a2aapi.ServeSecure(ctx, secure, id.Name, version, cert, store) }()
+	first := <-done
+	cancel()
+	return errors.Join(first, <-done)
+}
+
+func trustCommand(args []string) error {
+	if len(args) == 0 { return errors.New("usage: agentcell trust <add|revoke|list> --data DIR [--peer FINGERPRINT]") }
+	fs := flag.NewFlagSet("trust "+args[0], flag.ContinueOnError)
+	dir := fs.String("data", "", "existing local identity directory")
+	peer := fs.String("peer", "", "out-of-band verified peer fingerprint")
+	if err := fs.Parse(args[1:]); err != nil { return err }
+	if fs.NArg() != 0 || *dir == "" { return errors.New("trust requires --data and no positional arguments") }
+	id, err := identity.Load(*dir)
+	if err != nil { return err }
+	store := securetransport.Store{Dir: *dir}
+	switch args[0] {
+	case "add":
+		if *peer == id.ID { return errors.New("cannot pair with self") }
+		if err := store.Allow(*peer); err != nil { return err }
+		fmt.Println("Echo allowed for", *peer)
+	case "revoke":
+		if err := store.Revoke(*peer); err != nil { return err }
+		fmt.Println("Echo revoked for", *peer)
+	case "list":
+		if *peer != "" { return errors.New("list does not take --peer") }
+		ids, err := store.List()
+		if err != nil { return err }
+		return json.NewEncoder(os.Stdout).Encode(ids)
+	default:
+		return errors.New("unknown trust command")
+	}
+	return nil
 }

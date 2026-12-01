@@ -46,13 +46,19 @@ func Serve(ctx context.Context, listener net.Listener, id identity.Public) error
 }
 
 func ServeWithDiscovery(ctx context.Context, listener net.Listener, id identity.Public, enabled bool) error {
+	return ServeWithEndpoint(ctx,listener,id,enabled,nil)
+}
+
+func ServeWithEndpoint(ctx context.Context, listener net.Listener, id identity.Public, enabled bool, endpoint *net.TCPAddr) error {
 	addr, ok := listener.Addr().(*net.TCPAddr)
 	if !ok || !addr.IP.IsLoopback() {
 		return errors.New("A2A listener must be loopback")
 	}
 	table:=discovery.NewTable(id.ID)
 	if enabled {
-		stop,err:=discovery.Start(ctx,id.ID,id.Name,addr.Port,table)
+		var stop func()
+		var err error
+		if endpoint!=nil {stop,err=discovery.StartSecure(ctx,id.ID,id.Name,endpoint,table)} else {stop,err=discovery.Start(ctx,id.ID,id.Name,addr.Port,table)}
 		if err!=nil {return err}
 		defer stop()
 	}
@@ -63,7 +69,7 @@ func ServeWithDiscovery(ctx context.Context, listener net.Listener, id identity.
 		_ = json.NewEncoder(w).Encode(discovery.Status{Enabled:enabled,Peers:table.Snapshot(time.Now())})
 	}))
 	mux.Handle("/", Handler(id))
-	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-dev")
+	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-zero-preview")
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()

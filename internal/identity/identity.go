@@ -83,22 +83,52 @@ func Init(dir, name string) (Public, error) {
 	return r.public()
 }
 
-func Load(dir string) (Public, error) {
+func loadRecord(dir string) (record, error) {
 	f, err := os.Open(filepath.Join(dir, filename))
 	if err != nil {
-		return Public{}, err
+		return record{}, err
 	}
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, 4097))
 	if err != nil {
-		return Public{}, err
+		return record{}, err
 	}
 	if len(b) > 4096 {
-		return Public{}, errors.New("identity record too large")
+		return record{}, errors.New("identity record too large")
 	}
 	var r record
 	if err := json.Unmarshal(b, &r); err != nil {
+		return record{}, err
+	}
+	if _, err := r.public(); err != nil {
+		return record{}, err
+	}
+	return r, nil
+}
+
+// Load returns only public identity metadata.
+func Load(dir string) (Public, error) {
+	r, err := loadRecord(dir)
+	if err != nil {
 		return Public{}, err
 	}
 	return r.public()
+}
+
+// LoadKey is internal to the cell runtime. Never log or serialize the returned key.
+func LoadKey(dir string) (ed25519.PrivateKey, error) {
+	r, err := loadRecord(dir)
+	if err != nil {
+		return nil, err
+	}
+	return ed25519.NewKeyFromSeed(r.Seed), nil
+}
+
+// Ensure creates an identity only if the existing record is absent. Corrupt
+// or unreadable records fail closed and are never silently replaced.
+func Ensure(dir,name string) (Public,error) {
+	id,err:=Load(dir)
+	if err==nil {return id,nil}
+	if !errors.Is(err,os.ErrNotExist) {return Public{},err}
+	return Init(dir,name)
 }
