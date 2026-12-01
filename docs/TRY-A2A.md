@@ -1,0 +1,20 @@
+# Agent Cell A2A preview
+
+Experimental PR build. Choose Windows (.exe), macOS (darwin), or Linux; amd64 = Intel/AMD 64-bit, arm64 = Apple Silicon or ARM64. No Go, Docker, Python or LLM required to run. Verify SHA256SUMS.txt before execution. On Linux/macOS, chmod +x the selected executable if necessary.
+
+Windows PowerShell example (AMD64, from extracted directory):
+
+```powershell
+.\agentcell-windows-amd64.exe init --name alpha --data .\alpha
+.\agentcell-windows-amd64.exe start --data .\alpha --listen 127.0.0.1:8787
+```
+
+In another PowerShell terminal in the same directory:
+
+```powershell
+.\agentcell-windows-amd64.exe send --to http://127.0.0.1:8787 'Hello, Alpha!'
+```
+
+Expected: Hello, Alpha!
+
+For Linux/macOS substitute ./agentcell-linux-amd64 or ./agentcell-darwin-arm64 and use ./alpha. Ctrl+C stops the process. Use a distinct data directory and port for each node. Agent Card: http://127.0.0.1:8787/.well-known/agent-card.json . This is loopback-only Echo, not discovery or authenticated LAN communication. Do not expose the port through a proxy. Never copy or share identity.json; it contains the private seed.

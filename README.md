@@ -11,8 +11,7 @@ Agent Cell aims to provide portable, independently identified nodes that discove
 Requires Go 1.26+ to build. End users need only the platform-specific executable.
 
 ```sh
-go mod tidy # temporary until dependency lock is committed
-go build -o agentcell ./cmd/agentcell
+go build -mod=readonly -o agentcell ./cmd/agentcell
 ./agentcell init --name alpha --data ./data-alpha
 ./agentcell info --data ./data-alpha
 ./agentcell start --data ./data-alpha --listen 127.0.0.1:8787
@@ -30,3 +29,7 @@ go vet ./...
 See [spec](SPEC.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [security](SECURITY.md), and [test plan](TEST_PLAN.md).
 
 Proposed license: Apache-2.0, pending maintainer confirmation before public publication.
+
+## Preview executables
+
+Successful CI runs publish an `agentcell-a2a-preview` artifact for six OS/architecture targets. See [test guide](docs/TRY-A2A.md). These are experimental builds, not a stable release.
