@@ -21,3 +21,6 @@ Test the supervisor with injected interface snapshots and real TCP listeners: ch
 
 ## Native skills tests
 Unit: registry immutability, Unicode uppercase, known SHA-256 vector, malformed selectors/input, cancellation, grant isolation/revocation. Integration: authenticated cards, explicit two-sided grants, one-sided rejection, successful remote skill, revocation without breaking Echo. Existing network namespace and Echo regression gates remain. Capability routing CLI smoke must verify provider choice from authenticated card, no local permission bypass, one submitted RPC. No physical device claim.
+
+## Cognition verification
+Local trusted test TLS server validates POST path, bearer test credential, model and messages; invalid config, missing key, redirects, provider error body suppression, oversized and malformed responses, credential echo, tool calls and cancellation. CI must use dummy credentials only. A real user-authorized minimal request is a separate gate; DNS/TLS/provider failure is not a successful live test.

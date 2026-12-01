@@ -31,3 +31,6 @@ Automatic startup supervises one eligible private IPv4 interface. A changed sele
 
 ## Native skill profile (experimental)
 A2A SendMessage with one text part selects a skill via message.metadata key `https://github.com/agent-network-cell/agent-cell/skills/selector/v1` (string skill ID). Absent key means legacy Echo. Explicit invalid values are rejected. Non-Echo responses repeat the selector. Agent Card advertises registry descriptors; this extension is Cell-specific. The existing pinned mTLS pairing is necessary but not sufficient for extra skills: both sender and receiver enforce separately granted peer/skill permissions. Capability routing reads authenticated cards only, with bounded candidates and a single submitted RPC. All built-ins accept at most 8192 UTF-8 input bytes and return at most 8192 output bytes. No external actions.
+
+## Local cognition preview
+An explicitly invoked local think command sends a single HTTPS OpenAI-compatible Chat Completions request. The model is optional and is never invoked by discovery, peer calls or node startup. Its output is text only, not a native skill selector or execution authorization. Provider configuration is local process environment, not part of the network protocol. No automatic replay, memory or delegation.

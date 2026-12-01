@@ -25,3 +25,6 @@ Local Linux amd64 Go 1.23.2: go test ./internal/identity ./internal/securetransp
 
 ## Mobility development
 The #8 and #9 PRs were merged into their respective development branches, not main. The main tree matched #7 exactly. The integration parent b8e4284 restores the previously verified #9 tree exactly without overwriting separate main changes. Local Linux Go 1.23.2 supervisor tests with injected interface states and real TCP sockets: five race-test iterations and go vet passed. Real NIC changes cannot be performed in this container (no CAP_NET_ADMIN / network namespace permission). Full dependency-aware CI and actual executable regression still pending at commit creation.
+
+## Cognition preview
+Local Linux Go 1.23.2 go test -race -count=3 ./internal/cognition and go vet passed on HTTPS mock tests. Source blob hashes: client.go 8c945b1c25d286dcacb18cc83c4d603b3fde9346, client_test.go cf6817769811653d5c750efc4678ad60161a6913. DNS lookup for configured provider failed in local container; no live request or credential transmission. Full CI pending at commit creation.

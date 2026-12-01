@@ -33,3 +33,6 @@ Use default automatic startup. When a suitable interface disappears, loopback di
 
 ## Native skills
 After pairing Alpha and Beta, grant text.upper in both directories with trust grant-skill --data DIR --peer ID --skill text.upper. Run agentcell call --data ./alpha --skill text.upper "hello"; expected HELLO. Revoke the grant on Beta and confirm a call fails; Echo remains available. No dynamic installation.
+
+## Optional cognition
+See docs/COGNITION.md for process-local API configuration. The think command is independent of node networking; no key is bundled and no model call is made at startup.
