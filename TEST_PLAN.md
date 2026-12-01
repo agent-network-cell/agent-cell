@@ -24,3 +24,6 @@ Unit: registry immutability, Unicode uppercase, known SHA-256 vector, malformed 
 
 ## Cognition verification
 Local trusted test TLS server validates POST path, bearer test credential, model and messages; invalid config, missing key, redirects, provider error body suppression, oversized and malformed responses, credential echo, tool calls and cancellation. CI must use dummy credentials only. A real user-authorized minimal request is a separate gate; DNS/TLS/provider failure is not a successful live test.
+
+## Chat console tests
+Mock HTTPS: second request includes completed first pair, failed/unsafe reply leaves history unchanged, reset starts a new context, invalid and credential-bearing input never sent, old complete pairs pruned under both limits. Console commands, blank lines, error recovery and EOF without provider call. Real executable smoke and live provider remain separate verification gates.

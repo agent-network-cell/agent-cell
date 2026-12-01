@@ -21,3 +21,5 @@ Mobility preview: one-interface supervisor with retry and stable identity/trust.
 Native skills preview: bounded compiled functions, per-peer skill permissions and authenticated capability lookup. Per-node configurable registries, durable task runtime, automatic delegation, LLM and verified learning are future work.
 
 Optional cognition preview: one explicit model reply using OpenAI-compatible HTTPS. Persistent task runtime remains the next architectural gate before autonomous tool execution/delegation. Model suggestions are not authorization.
+
+Interactive cognition preview adds bounded in-memory multi-turn dialogue; durable tasks and permission-checked planning remain future work.

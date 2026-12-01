@@ -20,3 +20,5 @@ The local HTTP server remains independent of the supervised LAN generation. The 
 
 ## Cognition preview
 The optional stdlib-only internal/cognition adapter is invoked by a separate local CLI command. It does not import network, skill or trust modules. Model output may suggest a skill in text but cannot execute one. Durable tasks, structured planning and policy-checked delegation are later stages.
+
+The local chat REPL owns one in-memory cognition Session. It shares the HTTPS client with think, retains bounded completed message pairs, and handles slash commands locally. No network-kernel or task-execution dependencies are introduced.

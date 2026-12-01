@@ -2,11 +2,11 @@
 
 The smallest unit of the Agent Internet. / 智能体互联网的最小组成单元。
 
-**Current branch: 0.1.0-cognition-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. Optional local model client; no persistent task runtime, automatic trust, or stable release yet.
+**Current branch: 0.1.0-chat-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. Optional local model client; no persistent task runtime, automatic trust, or stable release yet.
 
 ## Quick start
 
-Download the six-platform `agentcell-cognition-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
+Download the six-platform `agentcell-chat-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
 
 ```sh
 go build -mod=readonly -o agentcell ./cmd/agentcell
@@ -56,3 +56,6 @@ See [test guide](docs/TRY-A2A.md), [spec](SPEC.md), [architecture](ARCHITECTURE.
 ## Optional cognition client
 
 The local CLI `agentcell think "Explain Agent Cell in one sentence"` invokes a single non-streaming OpenAI-compatible Chat Completions request, with no tool execution or automatic delegation. Default base: `https://apihub.agnes-ai.com/v1`; default model: `agnes-3.0-flash`. Set `AGENTCELL_API_KEY` in the current process environment; optional `AGENTCELL_API_BASE` and `AGENTCELL_MODEL` override defaults. Use a rotated key and enter it via a secure prompt, not a command argument or source file. `think --stdin` reads a bounded prompt from standard input. Requests send the supplied prompt to the configured external provider; review sensitive content and cost before invoking. No API credentials are included in source, artifacts, CI, peer advertisements or task responses. Normal node startup does not invoke the model. `--offline` affects the node listener only; `think` is a separate explicit outbound command. See [cognition configuration](docs/COGNITION.md). Live provider compatibility has not been verified in the development container (DNS blocked); local HTTPS mock tests are not a live API test.
+
+## Interactive chat
+Set AGENTCELL_API_KEY once in the current terminal and run `agentcell chat`. Each line is a user turn; completed user/assistant pairs are kept in RAM (up to 12 pairs and 48 KiB of text, older pairs dropped). /reset clears context, /status shows retained turn count, /help lists commands, /exit or /quit exits. EOF and Ctrl+C also exit. Each turn sends retained context to the configured provider, so token usage may grow. Failed requests do not change history. No streaming, persistent memory, automatic tools or peer access. See docs/COGNITION.md.

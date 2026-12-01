@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"unicode"
 )
 
 const DefaultBase = "https://apihub.agnes-ai.com/v1"
@@ -68,10 +69,25 @@ func (c *Client) Close() { c.http.CloseIdleConnections() }
 
 // Think performs one request; it never invokes a skill or retries a request.
 func (c *Client) Think(ctx context.Context, input string) (string, error) {
-	if len(input) == 0 || len(input) > maxInput || !utf8.ValidString(input) {
-		return "", errors.New("input must be 1–8192 UTF-8 bytes")
+	if err := c.validateInput(input); err != nil {
+		return "", err
 	}
-	payload, err := json.Marshal(request{Model: c.model, Messages: []message{{"system", systemPrompt}, {"user", input}}, Stream: false})
+	return c.complete(ctx, []message{{"system", systemPrompt}, {"user", input}})
+}
+
+func (c *Client) validateInput(input string) error {
+	if strings.TrimSpace(input) == "" || len(input) > maxInput || !utf8.ValidString(input) {
+		return errors.New("input must be 1–8192 UTF-8 bytes")
+	}
+	if strings.Contains(input, c.key) {
+		return errors.New("input contains API credential; not sent")
+	}
+	return nil
+}
+
+// complete receives only locally constructed messages from Think or Session.
+func (c *Client) complete(ctx context.Context, messages []message) (string, error) {
+	payload, err := json.Marshal(request{Model: c.model, Messages: messages, Stream: false})
 	if err != nil {
 		return "", errors.New("encode model request failed")
 	}
@@ -118,6 +134,11 @@ func (c *Client) Think(ctx context.Context, input string) (string, error) {
 	// Do not display a credential echoed by an upstream provider.
 	if strings.Contains(m.Content, c.key) {
 		return "", errors.New("model response contained credential; suppressed")
+	}
+	for _, r := range m.Content {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return "", errors.New("model response contained terminal control characters")
+		}
 	}
 	return m.Content, nil
 }

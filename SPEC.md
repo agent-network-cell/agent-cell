@@ -34,3 +34,6 @@ A2A SendMessage with one text part selects a skill via message.metadata key `htt
 
 ## Local cognition preview
 An explicitly invoked local think command sends a single HTTPS OpenAI-compatible Chat Completions request. The model is optional and is never invoked by discovery, peer calls or node startup. Its output is text only, not a native skill selector or execution authorization. Provider configuration is local process environment, not part of the network protocol. No automatic replay, memory or delegation.
+
+## Interactive cognition session
+Local chat constructs system/user/assistant messages in RAM, retaining completed pairs only. At most 12 completed pairs and 48 KiB of retained/request conversation text excluding the fixed system prompt; old whole pairs are discarded. Reset is local only. Each turn makes one non-streaming request with the current context. No execution rights, network protocol or persistent task changes.

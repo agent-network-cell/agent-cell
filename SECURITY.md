@@ -27,3 +27,6 @@ Echo remains the baseline pairing permission; no additional permission is inheri
 
 ## Cognition boundary
 API credentials are process-local environment values, sent only in Authorization to the explicitly configured HTTPS provider (default Agnes endpoint). TLS certificate verification enabled; redirects and proxy disabled. Do not put keys in command arguments, code, GitHub or public logs. Errors omit upstream bodies; exact echoed key is suppressed and terminal control characters rejected. Requests and responses bounded by bytes and timeout. These limits are not a provider billing cap. The model has no skill execution or peer access and is not exposed as an A2A skill. Environment variables remain accessible to privileged local users/processes. The operator is responsible for data disclosure to the chosen provider and key rotation.
+
+## Chat console
+No new network listeners or remote model access. The console sends retained context to the configured provider only after user input. Exact API key in prompt/reply is blocked; terminal controls in responses are rejected before committing history. No local transcript persistence or automatic retry; reset does not delete provider data. Environment credentials remain process-local, not a vault. Model output is text only.
