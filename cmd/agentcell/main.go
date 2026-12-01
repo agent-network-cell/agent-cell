@@ -10,6 +10,9 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
+
+	"github.com/agent-network-cell/agent-cell/internal/a2aapi"
 
 	"github.com/agent-network-cell/agent-cell/internal/identity"
 	"github.com/agent-network-cell/agent-cell/internal/node"
@@ -25,13 +28,25 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|version> [flags]")
 	}
 	if args[0] == "version" {
 		if len(args) != 1 {
 			return errors.New("version takes no arguments")
 		}
 		fmt.Println(version)
+		return nil
+	}
+	if args[0] == "send" {
+		fs := flag.NewFlagSet("send", flag.ContinueOnError)
+		to := fs.String("to", "", "explicit loopback Agent base URL")
+		if err := fs.Parse(args[1:]); err != nil { return err }
+		if fs.NArg() != 1 { return errors.New("usage: agentcell send --to http://127.0.0.1:8787 MESSAGE") }
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		reply, err := a2aapi.Send(ctx, *to, fs.Arg(0))
+		if err != nil {return err}
+		fmt.Println(reply)
 		return nil
 	}
 	home, err := os.UserHomeDir()
@@ -45,7 +60,7 @@ func run(args []string) error {
 	case "init":
 		name = fs.String("name", "", "agent name")
 	case "start":
-		listen = fs.String("listen", "127.0.0.1:8787", "local diagnostics address")
+		listen = fs.String("listen", "127.0.0.1:8787", "loopback A2A and diagnostics address")
 	case "info":
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
@@ -77,6 +92,6 @@ func run(args []string) error {
 	defer l.Close()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	fmt.Fprintf(os.Stderr, "%s (%s) ready at http://%s (local diagnostics only)\n", id.Name, id.ID, l.Addr())
+	fmt.Fprintf(os.Stderr, "%s (%s) ready at http://%s (local A2A Echo and diagnostics only)\n", id.Name, id.ID, l.Addr())
 	return node.Serve(ctx, l, id)
 }
