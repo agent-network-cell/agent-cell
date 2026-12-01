@@ -18,3 +18,6 @@ Opt-in `--discover` publishes name, identity hint and local service port through
 
 ## Zero-config defaults and privacy
 Start advertises public name (generic cell for newly initialized identity), fingerprint and actual mTLS endpoint by default on one eligible private IPv4 multicast interface. `--offline` disables the LAN listener and advertising; explicit `--discover=false` disables automatic discovery. Explicit local trust remains required before an ID lookup can send. Advertisements are spoofable and only provide address hints; the intended fingerprint is verified during TLS, redirects/proxy disabled, on-link private address filtering enforced. A spoof can still cause denial of service or a bounded connection attempt. No automatic permissions, public IP listener, automatic cross-subnet search or replay of uncertain RPCs.
+
+## Mobility
+Rebinding never changes the identity key or trust store and still uses private IPv4, mTLS and Echo-only policy. Network changes close the old session before starting the next; observations are discarded, not promoted to trusted state. Default discovery exposes existing public metadata on the newly selected private network; private IPv4 does not itself imply trust. `--offline` is the privacy opt-out. Reconnection is best effort, and no uncertain RPC is automatically retried.

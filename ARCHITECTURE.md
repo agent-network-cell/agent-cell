@@ -11,3 +11,6 @@ Decisions: Go standard library bootstrap (Go 1.23 available locally); choose a s
 
 ## Secure transport preview
 `internal/securetransport` contains stdlib-only fingerprint permission storage, self-signed identity certificate construction and explicit mutual TLS policy. `internal/a2aapi` adapts it to the SDK; a separate optional HTTPS listener in the same process has an Echo-only method gate, authenticated card, and per-request authorization. The loopback server and discovery remain separate and unchanged. CLI trust edits local permission files, with no network trust-management endpoint.
+
+## Network mobility
+The local HTTP server remains independent of the supervised LAN generation. The supervisor polls a selected interface/address/prefix snapshot, cancels and joins the old session on change, retries on failure, and publishes the new bound HTTPS endpoint to the local status API. Every session creates a new certificate from the existing key, not a new identity. No external service or additional dependency is required.

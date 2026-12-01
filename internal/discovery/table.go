@@ -97,3 +97,10 @@ func (t *Table) Snapshot(now time.Time) []Peer {
 	sort.Slice(out,func(i,j int)bool{return out[i].ID<out[j].ID})
 	return out
 }
+
+// Clear drops stale observations when a LAN session ends.
+func (t *Table) Clear() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	clear(t.peers)
+}

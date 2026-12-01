@@ -22,3 +22,6 @@ Local Go 1.23.2 Linux amd64: `GO111MODULE=off go test -v -race table.go table_te
 
 ## Secure transport core
 Local Linux amd64 Go 1.23.2: go test ./internal/identity ./internal/securetransport, go test -race ./internal/securetransport, go vet ./internal/securetransport ./internal/identity PASS. Exact local Git blob hashes: identity.go 21372b62948adca87e9a87ddc5db2bfc00a61a24, tls.go 2b200f52bd513fae94ff8c852af353c3d20a5db8, tls_test.go f5f23afe54925e22ca1cd487c75a0ce99b1048ad, trust.go a15a6ee251eb016e4131bd0e5472ddd19b7aeb3e. Tested real TLS transport, not yet full SDK integration. Full CI and private IPv4 binary smoke pending.
+
+## Mobility development
+The #8 and #9 PRs were merged into their respective development branches, not main. The main tree matched #7 exactly. The integration parent b8e4284 restores the previously verified #9 tree exactly without overwriting separate main changes. Local Linux Go 1.23.2 supervisor tests with injected interface states and real TCP sockets: five race-test iterations and go vet passed. Real NIC changes cannot be performed in this container (no CAP_NET_ADMIN / network namespace permission). Full dependency-aware CI and actual executable regression still pending at commit creation.

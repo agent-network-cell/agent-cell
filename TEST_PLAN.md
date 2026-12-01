@@ -15,3 +15,6 @@ Real TLS unit tests: paired clients, unknown caller, wrong target fingerprint, l
 
 ## Zero-config preview
 Test first start without init, restart preserving identity, corrupt identity fail-closed, default discovery and actual private bound TLS port, offline mode, secure-record filtering and on-link candidate selection. Launch two fresh distinct data directories without supplying addresses/ports; inspect peer IDs; verify unpaired send is denied, pair both explicitly, send by ID in both directions, restart target with changed ephemeral port and resolve again. Physical-device and network-change rebinding tests remain separate gates.
+
+## Mobility gates
+Test the supervisor with injected interface snapshots and real TCP listeners: change, disappearance, recovery, failed start retry, unexpected exit, old socket closed, no overlap, cancellation. Clear the peer table on generation change. Regression: zero-config dual-process real multicast and pinned ID-only Echo, offline mode, identity persistence. Physical/isolated network namespace validation must additionally change a live interface address, remove and restore network, verify local diagnostics remain available, observe new advertisements and successful ID-only Echo without restarting, and test actual OS suspend/resume. Do not equate injected network snapshots with physical NIC changes.

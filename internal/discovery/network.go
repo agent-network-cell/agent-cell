@@ -12,6 +12,7 @@ import (
 type LAN struct {
 	Interface net.Interface
 	IP net.IP
+	Prefix string
 }
 
 func PrivateIPv4(ip net.IP) bool {
@@ -27,13 +28,13 @@ func candidates() []LAN {
 		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagMulticast == 0 || iface.Flags&net.FlagLoopback != 0 { continue }
 		addrs, err := iface.Addrs()
 		if err != nil { continue }
-		var ips []string
+		var ips []LAN
 		for _, addr := range addrs {
-			ip, _, err := net.ParseCIDR(addr.String())
-			if err == nil && PrivateIPv4(ip) { ips = append(ips, ip.String()) }
+			ip, subnet, err := net.ParseCIDR(addr.String())
+			if err == nil && PrivateIPv4(ip) { ips = append(ips, LAN{Interface:iface, IP:ip, Prefix:subnet.String()}) }
 		}
-		sort.Strings(ips)
-		for _, ip := range ips { out = append(out, LAN{Interface:iface, IP:net.ParseIP(ip)}) }
+		sort.Slice(ips,func(i,j int) bool { if ips[i].IP.String()==ips[j].IP.String() {return ips[i].Prefix<ips[j].Prefix};return ips[i].IP.String()<ips[j].IP.String() })
+		out=append(out,ips...)
 	}
 	return out
 }

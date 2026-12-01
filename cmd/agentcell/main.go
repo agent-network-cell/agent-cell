@@ -23,7 +23,7 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/securetransport"
 )
 
-const version = "0.1.0-zero-preview"
+const version = "0.1.0-mobility-preview"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -156,12 +156,9 @@ func run(args []string) error {
 		return node.ServeWithDiscovery(ctx,l,id,false)
 	}
 	if *secureListen=="" && *discover {
-		lan,e:=discovery.SelectLAN()
-		if e!=nil {
-			fmt.Fprintln(os.Stderr,"LAN discovery unavailable; continuing local-only:",e)
-			return node.ServeWithDiscovery(ctx,l,id,false)
-		}
-		*secureListen=net.JoinHostPort(lan.IP.String(),"0")
+		key,e:=identity.LoadKey(*dir)
+		if e!=nil {return e}
+		return node.ServeAdaptive(ctx,l,id,key,securetransport.Store{Dir:*dir})
 	}
 	if *secureListen=="" {return node.ServeWithDiscovery(ctx,l,id,false)}
 	if err := securetransport.Address(*secureListen, true); err != nil { return err }
