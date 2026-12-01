@@ -9,7 +9,7 @@ Agent Cell 是一个轻量、跨平台、去中心化的 Agent 节点实验项�
 
 ## 1. 下载与安装
 
-在 [GitHub Actions](https://github.com/agent-network-cell/agent-cell/actions) 找到成功的 CI 运行，下载底部 Artifacts 中的预览包。选择对应的可执行文件：
+在 [GitHub Actions](https://github.com/agent-network-cell/agent-cell/actions) 下载底部 Artifacts 中的预览包。通过本平台编译、单元测试和同机双进程验收后，独立生成 agentcell-native-windows-latest-preview、agentcell-native-macos-latest-preview 或 agentcell-native-ubuntu-latest-preview；六平台完整包仍须通过全部 CI 门禁。各包都是实验版，不是正式 Release。选择对应的可执行文件：
 
 | 系统 | 文件 |
 |---|---|
