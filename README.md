@@ -3,7 +3,7 @@
 Agent Cell 是一个轻量、跨平台、去中心化的 Agent 节点实验项目。每个节点具有持久化身份、自动发现、信任管理、安全通信和技能运行能力；目标是让智能体像网络设备一样自主发现、连接和协作，逐步发展出学习能力。
 
 
-当前版本：`0.1.0-chat-preview`（实验版，非生产级）。采用 Go 单文件可执行程序、官方 A2A 1.0 Go SDK v2.9.0、Ed25519、mDNS/DNS-SD 和 TLS 1.3 双向身份认证（mTLS）。
+当前版本：`0.1.0-local-preview`（实验版，非生产级）。采用 Go 单文件可执行程序、官方 A2A 1.0 Go SDK v2.9.0、Ed25519、mDNS/DNS-SD 和 TLS 1.3 双向身份认证（mTLS）。
 
 **安全原则：自动发现不等于自动信任；模型输出不等于执行授权。**
 
@@ -115,6 +115,20 @@ $n2.agent_id
 
 ## 4. 发现失败时的详细排查
 
+**同机发现新增独立机制：** 默认自动启动同时登记一个仅绑定 127.0.0.1 的 mTLS 端口。登记目录由当前操作系统用户的缓存目录决定（Windows 通常为 LocalAppData\\agentcell\\local-discovery-v1）。不依赖 mDNS 或物理网卡。可显式使用 start --local-only，关闭 LAN 但保持同机发现及双向认证；--offline 和 --discover=false 不登记。显式 --secure-listen 固定模式仍需手动地址或 mDNS。
+
+在两个终端分别运行 start --data .\\data-devnode1 --local-only 和 start --data .\\data-devnode2 --local-only，第三终端运行：
+
+```powershell
+.\\agentcell-windows-amd64.exe peers --data .\\data-devnode1 --local
+.\\agentcell-windows-amd64.exe doctor --data .\\data-devnode1 --scan
+.\\agentcell-windows-amd64.exe interfaces
+```
+
+同机发现记录 source=local、access=mtls、addresses=[127.0.0.1]；mDNS 记录 source=mdns。两者均 unverified。send/call 优先探测同机已授权端点的认证 Agent Card，找不到再扫描 LAN；一旦提交 RPC，不自动重放。运行节点的 peers --from 分别返回 LAN peers 和 local_peers、secure_endpoint 和 local_endpoint。doctor 展示身份、候选网卡、缓存目录、同机记录和可选 mDNS 扫描错误；--from 可附加运行节点状态。interfaces 仅列出符合条件的 IPv4 候选及当前自动选择项。
+
+登记记录每三秒刷新，15 秒后过期，正常退出清除；异常退出可能短暂残留。记录仅为线索，不保证进程在线；最终以双向 TLS 验证为准。不同 OS 用户、容器/网络命名空间需各自缓存隔离；目录超过 1024 条时需要清理过期记录（停止节点后操作），不会自动删除他人记录。
+
 ### 4.1 常见报错
 
 | 输出 | 含义与处理 |
@@ -135,7 +149,7 @@ Get-Process agentcell* -ErrorAction SilentlyContinue
 
 ### 4.2 区分即时扫描与运行中的邻居表
 
-`peers --data DIR` 发起一次独立扫描，不需要本机节点已启动；如果省略 data，默认使用默认数据目录来排除自身。它的 enabled 字段不代表目标在线。
+`peers --data DIR` 发起一次独立扫描，不需要本机节点已启动；如果省略 data，默认使用默认数据目录来排除自身。它的 enabled 字段代表 mDNS 扫描是否成功，local_enabled 表示本地目录扫描成功；均不代表目标在线。
 
 `peers --from HOST:PORT` 读取一个正在运行的节点的本地邻居表，必须使用启动日志中的 **127.0.0.1 HTTP 端口**，不要填 HTTPS 端口，也不要带 http://。例如（将数字替换为日志中实际值）：
 
@@ -306,7 +320,7 @@ go build -mod=readonly -o agentcell ./cmd/agentcell
 
 CI 在 Windows、macOS、Linux 运行编译、vet 和单元测试，在 Linux 运行竞态检测及隔离网络命名空间中的真实 IPv4 变更测试，并交叉构建六个平台。Linux 的真实组播与安全通信已验证；Windows/macOS 原生网卡切换、实际睡眠恢复和两台物理设备完整测试仍待补充。
 
-当前版本不包含持久化任务运行时（开发中的独立 PR #13）、自动任务规划、动态技能学习、多网卡同时服务或跨互联网发现。尚未进行独立安全审计。
+当前版本已包含本地持久化任务运行时（见 [任务指南](docs/TASKS.md)），尚不包含自动任务规划、动态技能学习、多网卡同时服务或跨互联网发现。尚未进行独立安全审计。
 
 技术文档：[协议规格](SPEC.md) · [架构](ARCHITECTURE.md) · [安全](SECURITY.md) · [路线图](ROADMAP.md) · [测试计划](TEST_PLAN.md) · [测试结果](TEST_RESULTS.md) · [模型配置](docs/COGNITION.md)
 

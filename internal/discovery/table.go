@@ -22,6 +22,7 @@ type Peer struct {
 	Port int `json:"advertised_port"`
 	Access string `json:"access"`
 	Trust string `json:"trust"`
+	Source string `json:"source,omitempty"`
 	LastSeen time.Time `json:"last_seen"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
@@ -77,7 +78,7 @@ func (t *Table) Observe(txt []string, ips []net.IP, port int, ttl uint32, now ti
 	defer t.mu.Unlock()
 	t.prune(now)
 	if _,ok:=t.peers[id]; !ok && len(t.peers)>=maxPeers {return false}
-	t.peers[id]=Peer{ID:id,Name:name,Addresses:addrs,Port:port,Access:kv["access"],Trust:"unverified",LastSeen:now,ExpiresAt:now.Add(age)}
+	t.peers[id]=Peer{ID:id,Name:name,Addresses:addrs,Port:port,Access:kv["access"],Trust:"unverified",Source:"mdns",LastSeen:now,ExpiresAt:now.Add(age)}
 	return true
 }
 

@@ -24,7 +24,7 @@ def ip(*args):
     return cmd("ip", *args)
 
 def cli(ns, *args):
-    return cmd("ip", "netns", "exec", ns, binary, *map(str, args)).strip()
+    return cmd("ip", "netns", "exec", ns, "env", "XDG_CACHE_HOME="+str(cache_root/ns), binary, *map(str, args)).strip()
 
 def wait_for(fn, label, timeout=25):
     deadline = time.monotonic() + timeout
@@ -45,7 +45,7 @@ def wait_for(fn, label, timeout=25):
 def start(ns, directory, log):
     fp = open(log, "w")
     logs.append(fp)
-    p = subprocess.Popen(["ip", "netns", "exec", ns, binary, "start", "--data", str(directory)], stdout=fp, stderr=fp, start_new_session=True)
+    p = subprocess.Popen(["ip", "netns", "exec", ns, "env", "XDG_CACHE_HOME="+str(cache_root/ns), binary, "start", "--data", str(directory)], stdout=fp, stderr=fp, start_new_session=True)
     procs.append(p)
     def local():
         m = re.search(r"ready at http://(127\.0\.0\.1:[0-9]+)", log.read_text())
@@ -106,6 +106,7 @@ def main(root):
 
 with tempfile.TemporaryDirectory(prefix="cell-mobility-") as d:
     root = Path(d)
+    cache_root = root/"cache"
     try:
         main(root)
     except BaseException:

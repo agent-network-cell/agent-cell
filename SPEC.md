@@ -40,3 +40,6 @@ Local chat constructs system/user/assistant messages in RAM, retaining completed
 
 ## Local task journal
 Local CLI task records are distinct from A2A protocol Tasks. Each is bound to the local identity fingerprint, with immutable request, exclusive run/cancel claim, and optional terminal result. Same ID and identical input/skill/timeout is idempotent; different payload fails. Claimed without result is running_or_interrupted and is never replayed automatically. Native skills only.
+
+## 同机发现预览
+默认自动模式增加独立 127.0.0.1 TLS 监听及当前 OS 用户缓存目录短租约记录。记录只有 ID、name、port；本地扫描赋予 source=local，mDNS 不能生成该来源。记录过期 15 秒，刷新 3 秒。仅本地来源可选 127.0.0.1 端点。按 ID 或技能调用优先认证本地 Agent Card，再尝试 LAN，提交 RPC 后不重试。--local-only 禁用 LAN，--offline 不登记。固定监听模式不变。
