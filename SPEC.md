@@ -1,0 +1,15 @@
+# Agent Cell specification — draft 0.1
+
+Normative keywords describe the proposed profile, not current implemented features.
+
+## Identity (implemented bootstrap)
+An identity consists of an Ed25519 key pair. ID = `sha256:` followed by 64 lowercase hex characters of SHA-256 over the raw 32-byte public key. Identity survives process restarts. Names are display labels, not identifiers. The local JSON record stores a version, name and base64 seed; public outputs never include the seed. Local storage is not a portable interchange standard.
+
+## Discovery (planned)
+Advertise `_agentcell._tcp.local.` via DNS-SD/mDNS; SRV carries endpoint host/port, TXT carries `cell_version`, `agent_id`, and `card_path`. TXT is untrusted. Never advertise secrets or private task data. Cache records with expiry; verify peer identity and explicitly authorize before remote execution. Support manual address configuration when multicast fails. No assumption of discovery beyond a local link.
+
+## Communication (planned)
+Adopt the official A2A Go SDK and a pinned protocol version after compatibility tests. Serve the standard Agent Card and A2A operations, not a bespoke lookalike. Discovery records are only hints; authenticated endpoint identity and agent card must agree. Public card reads and authenticated task operations need a defined trust bootstrap; prefer TLS with verified public key pinning and mutual authentication for Cell peers. Document how third-party A2A clients authenticate separately. No plaintext remote task execution.
+
+## Composition (future)
+Each node may act as requester and provider; delegate with bounded depth, deadlines, idempotency and authorization. Skills advertised by cards are not necessarily downloadable packages. Learning requires provenance, isolation, independent verification and rollback.

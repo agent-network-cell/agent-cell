@@ -1,0 +1,13 @@
+/bin/
+/dist/
+/agentcell
+/agentcell.exe
+/.agentcell/
+*.key
+identity.json
+*.db
+*.db-wal
+*.db-shm
+.env
+
+/data-*/

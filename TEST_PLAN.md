@@ -1,0 +1,5 @@
+# Test plan
+
+Bootstrap: distinct identities, reload persistence, refuse overwrite, invalid identity rejection, POSIX file mode, no seed in diagnostic responses, deny public binds, graceful shutdown, CLI smoke and cross-compilation. CI targets Linux, macOS and Windows; build is not proof of runtime compatibility.
+
+v0.1 release gate: A2A official compatibility tests; third-party A2A client/server; two physical devices discover each other without fixed IP; authorized Echo succeeds; unknown caller denied; spoofed advertisement does not grant trust; IP change and restart preserve identity; expiry/offline and manual fallback; task cancellation and ownership; 72h soak. Proposed targets: discovery P95 <=5s on controlled LAN, offline <=60s, RSS <=50MB and binary <=30MB (not measured yet). Record platform, test method and actual results.
