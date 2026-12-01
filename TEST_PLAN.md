@@ -9,3 +9,12 @@ SDK-based round-trip for ASCII and Unicode; independent use of official SDK reso
 
 ## Discovery preview tests
 Validate self filtering, malformed records, duplicate TXT, address deduplication, refresh, expiration, snapshot isolation and capacity. On a multicast-capable LAN launch two distinct cells with --discover, confirm reciprocal observations, stop one and confirm expiry within 30 seconds of last observation. Verify disabled discovery by default. Real LAN and authenticated A2A remain separate gates.
+
+## Secure Echo preview tests
+Real TLS unit tests: paired clients, unknown caller, wrong target fingerprint, local trust requirement, revocation on existing connection/new handshake, re-pair, invalid trust records/addresses. SDK integration test: TLS Echo with Unicode; unknown and wrong pin rejection; local diagnostics unavailable on HTTPS; non-Echo methods denied; revocation. Native smoke: two independent identities and real private IPv4 listeners, verify reciprocal Echo, persistence/restart, unpaired and revoked rejection. No third-party security review or physical two-device validation yet.
+
+## Zero-config preview
+Test first start without init, restart preserving identity, corrupt identity fail-closed, default discovery and actual private bound TLS port, offline mode, secure-record filtering and on-link candidate selection. Launch two fresh distinct data directories without supplying addresses/ports; inspect peer IDs; verify unpaired send is denied, pair both explicitly, send by ID in both directions, restart target with changed ephemeral port and resolve again. Physical-device and network-change rebinding tests remain separate gates.
+
+## Mobility gates
+Test the supervisor with injected interface snapshots and real TCP listeners: change, disappearance, recovery, failed start retry, unexpected exit, old socket closed, no overlap, cancellation. Clear the peer table on generation change. Regression: zero-config dual-process real multicast and pinned ID-only Echo, offline mode, identity persistence. Physical/isolated network namespace validation must additionally change a live interface address, remove and restore network, verify local diagnostics remain available, observe new advertisements and successful ID-only Echo without restarting, and test actual OS suspend/resume. Do not equate injected network snapshots with physical NIC changes.

@@ -46,24 +46,38 @@ func Serve(ctx context.Context, listener net.Listener, id identity.Public) error
 }
 
 func ServeWithDiscovery(ctx context.Context, listener net.Listener, id identity.Public, enabled bool) error {
+	return ServeWithEndpoint(ctx,listener,id,enabled,nil)
+}
+
+func ServeWithEndpoint(ctx context.Context, listener net.Listener, id identity.Public, enabled bool, endpoint *net.TCPAddr) error {
 	addr, ok := listener.Addr().(*net.TCPAddr)
 	if !ok || !addr.IP.IsLoopback() {
 		return errors.New("A2A listener must be loopback")
 	}
 	table:=discovery.NewTable(id.ID)
 	if enabled {
-		stop,err:=discovery.Start(ctx,id.ID,id.Name,addr.Port,table)
+		var stop func()
+		var err error
+		if endpoint!=nil {stop,err=discovery.StartSecure(ctx,id.ID,id.Name,endpoint,table)} else {stop,err=discovery.Start(ctx,id.ID,id.Name,addr.Port,table)}
 		if err!=nil {return err}
 		defer stop()
 	}
+	return serveLocal(ctx,listener,id,func() discovery.Status {
+		return discovery.Status{Enabled:enabled,Peers:table.Snapshot(time.Now())}
+	})
+}
+
+func serveLocal(ctx context.Context, listener net.Listener, id identity.Public, status func() discovery.Status) error {
+	addr,ok:=listener.Addr().(*net.TCPAddr)
+	if !ok || !addr.IP.IsLoopback() {return errors.New("local listener must be loopback")}
 	mux := http.NewServeMux()
 	mux.Handle("GET /v0/local/peers",http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		w.Header().Set("Content-Type","application/json")
 		w.Header().Set("Cache-Control","no-store")
-		_ = json.NewEncoder(w).Encode(discovery.Status{Enabled:enabled,Peers:table.Snapshot(time.Now())})
+		_ = json.NewEncoder(w).Encode(status())
 	}))
 	mux.Handle("/", Handler(id))
-	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-dev")
+	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-mobility-preview")
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()

@@ -12,6 +12,7 @@ import (
 
 type Status struct {
 	Enabled bool `json:"enabled"`
+	SecureEndpoint string `json:"secure_endpoint,omitempty"`
 	Peers []Peer `json:"peers"`
 }
 

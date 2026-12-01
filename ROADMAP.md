@@ -15,3 +15,5 @@ Suggested eight-week sequence: bootstrap (1), task core (2), A2A (3), discovery 
 v0.2 cognition and memory; v0.3 composition; v0.4 verified skill learning; v0.5 cross-network connectivity. No fixed release dates or performance claims.
 
 Discovery preview: opt-in mDNS hints and local peer table; actual LAN service reachability and trust not implemented yet. Issue #3 remains open until real multicast and physical device testing succeeds.
+
+Mobility preview: one-interface supervisor with retry and stable identity/trust. Remaining release gates: physical two-device discovery/secure communication, actual network-change/suspend tests, multi-candidate routing, independent security and A2A interoperability, task persistence and bounded task runtime.

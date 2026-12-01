@@ -8,3 +8,9 @@ Decisions: Go standard library bootstrap (Go 1.23 available locally); choose a s
 
 ## Experimental A2A adapter
 `internal/a2aapi` wraps the official v2.9.0 SDK. The same loopback listener serves diagnostics, Agent Card and JSON-RPC `/a2a`. Echo accepts one bounded text part and emits a direct Message. CLI `send` resolves the card and selects same-origin JSON-RPC only, with redirects and proxies disabled. No LLM, file/URL tools, LAN exposure, persistent task execution or cryptographic peer authentication. This draft moves the toolchain to Go 1.26.0; dependency lock generation and CI are release gates.
+
+## Secure transport preview
+`internal/securetransport` contains stdlib-only fingerprint permission storage, self-signed identity certificate construction and explicit mutual TLS policy. `internal/a2aapi` adapts it to the SDK; a separate optional HTTPS listener in the same process has an Echo-only method gate, authenticated card, and per-request authorization. The loopback server and discovery remain separate and unchanged. CLI trust edits local permission files, with no network trust-management endpoint.
+
+## Network mobility
+The local HTTP server remains independent of the supervised LAN generation. The supervisor polls a selected interface/address/prefix snapshot, cancels and joins the old session on change, retries on failure, and publishes the new bound HTTPS endpoint to the local status API. Every session creates a new certificate from the existing key, not a new identity. No external service or additional dependency is required.
