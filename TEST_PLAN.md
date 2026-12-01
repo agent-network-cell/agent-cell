@@ -27,3 +27,6 @@ Local trusted test TLS server validates POST path, bearer test credential, model
 
 ## Chat console tests
 Mock HTTPS: second request includes completed first pair, failed/unsafe reply leaves history unchanged, reset starts a new context, invalid and credential-bearing input never sent, old complete pairs pruned under both limits. Console commands, blank lines, error recovery and EOF without provider call. Real executable smoke and live provider remain separate verification gates.
+
+## Local task tests
+Verify submission idempotency and conflicts, persisted output across Store reopen, concurrent run claims, cancel/run race, pending cancellation, timeout, owner mismatch, invalid IDs, corrupt records and interrupted claim refusal. Native CLI smoke across separate processes; existing network/skill/chat gates retained. Actual power-loss durability and remote A2A Tasks remain outside this preview.

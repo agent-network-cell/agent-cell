@@ -2,11 +2,11 @@
 
 The smallest unit of the Agent Internet. / 智能体互联网的最小组成单元。
 
-**Current branch: 0.1.0-chat-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. Optional local model client; no persistent task runtime, automatic trust, or stable release yet.
+**Current branch: 0.1.0-tasks-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. Optional local model client; local persistent task preview; no automatic trust or stable release yet.
 
 ## Quick start
 
-Download the six-platform `agentcell-chat-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
+Download the six-platform `agentcell-tasks-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
 
 ```sh
 go build -mod=readonly -o agentcell ./cmd/agentcell
@@ -59,3 +59,6 @@ The local CLI `agentcell think "Explain Agent Cell in one sentence"` invokes a s
 
 ## Interactive chat
 Set AGENTCELL_API_KEY once in the current terminal and run `agentcell chat`. Each line is a user turn; completed user/assistant pairs are kept in RAM (up to 12 pairs and 48 KiB of text, older pairs dropped). /reset clears context, /status shows retained turn count, /help lists commands, /exit or /quit exits. EOF and Ctrl+C also exit. Each turn sends retained context to the configured provider, so token usage may grow. Failed requests do not change history. No streaming, persistent memory, automatic tools or peer access. See docs/COGNITION.md.
+
+## Local task runtime
+Explicit `tasks submit`, `run`, `get`, `list`, `cancel` commands provide a persistent local native-skill journal with idempotent submission and exclusive claims. See [task guide](docs/TASKS.md). No background worker, remote task API or model-driven execution yet.
