@@ -12,3 +12,6 @@ Validate self filtering, malformed records, duplicate TXT, address deduplication
 
 ## Secure Echo preview tests
 Real TLS unit tests: paired clients, unknown caller, wrong target fingerprint, local trust requirement, revocation on existing connection/new handshake, re-pair, invalid trust records/addresses. SDK integration test: TLS Echo with Unicode; unknown and wrong pin rejection; local diagnostics unavailable on HTTPS; non-Echo methods denied; revocation. Native smoke: two independent identities and real private IPv4 listeners, verify reciprocal Echo, persistence/restart, unpaired and revoked rejection. No third-party security review or physical two-device validation yet.
+
+## Zero-config preview
+Test first start without init, restart preserving identity, corrupt identity fail-closed, default discovery and actual private bound TLS port, offline mode, secure-record filtering and on-link candidate selection. Launch two fresh distinct data directories without supplying addresses/ports; inspect peer IDs; verify unpaired send is denied, pair both explicitly, send by ID in both directions, restart target with changed ephemeral port and resolve again. Physical-device and network-change rebinding tests remain separate gates.
