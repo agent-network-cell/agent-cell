@@ -1,4 +1,4 @@
-// Package node exposes a loopback-only diagnostic interface, not an A2A server.
+// Package node exposes loopback-only diagnostics and A2A Echo.
 package node
 
 import (
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/agent-network-cell/agent-cell/internal/identity"
+	"github.com/agent-network-cell/agent-cell/internal/a2aapi"
 )
 
 func Handler(id identity.Public) http.Handler {
@@ -40,7 +41,14 @@ func Listen(addr string) (net.Listener, error) {
 }
 
 func Serve(ctx context.Context, listener net.Listener, id identity.Public) error {
-	srv := &http.Server{Handler: Handler(id), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	addr, ok := listener.Addr().(*net.TCPAddr)
+	if !ok || !addr.IP.IsLoopback() {
+		return errors.New("A2A listener must be loopback")
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", Handler(id))
+	a2aapi.Register(mux, "http://"+addr.String(), id.Name, "0.1.0-dev")
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
 	select {

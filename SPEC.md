@@ -13,3 +13,6 @@ Adopt the official A2A Go SDK and a pinned protocol version after compatibility 
 
 ## Composition (future)
 Each node may act as requester and provider; delegate with bounded depth, deadlines, idempotency and authorization. Skills advertised by cards are not necessarily downloadable packages. Learning requires provenance, isolation, independent verification and rollback.
+
+## Experimental implementation note
+The loopback profile uses A2A 1.0 JSON-RPC via official Go SDK v2.9.0. `GET /.well-known/agent-card.json` advertises Echo and `/a2a` accepts protocol requests. Echo returns a direct Message, not a durable Task. Only one nonempty text part up to 8192 bytes is accepted. No claims of full A2A conformance or peer authentication are made. Network discovery and authenticated LAN execution remain future gates.

@@ -4,20 +4,20 @@ The smallest unit of the Agent Internet. / 智能体互联网的最小组成单�
 
 Agent Cell aims to provide portable, independently identified nodes that discover one another and collaborate over A2A without a mandatory central controller.
 
-**Status: 0.1.0-dev bootstrap, not an A2A implementation yet.** The current code provides persistent Ed25519 identities, CLI and loopback diagnostics only. Discovery, remote tasks, trust, and model integration are planned. No network dependencies, LLM or database are required by this bootstrap.
+**Status: 0.1.0-dev, experimental loopback A2A Echo.** Uses official A2A Go SDK v2.9.0 (protocol 1.0). No LAN execution, discovery, trusted peer identity, persistent tasks, LLM or database yet. Local processes can access Echo.
 
 ## Quick start
 
-Requires Go 1.23+ to build this bootstrap. End users need only the platform-specific executable.
+Requires Go 1.26+ to build. End users need only the platform-specific executable.
 
 ```sh
-go build -o agentcell ./cmd/agentcell
+go build -mod=readonly -o agentcell ./cmd/agentcell
 ./agentcell init --name alpha --data ./data-alpha
 ./agentcell info --data ./data-alpha
 ./agentcell start --data ./data-alpha --listen 127.0.0.1:8787
 ```
 
-In another terminal: `curl http://127.0.0.1:8787/healthz` or `curl http://127.0.0.1:8787/v0/local/info`. Stop with Ctrl+C. On Windows build `agentcell.exe` and use `.\agentcell.exe`.
+In another terminal, try `./agentcell send --to http://127.0.0.1:8787 'Hello, Cell!'`. Expected output is the same text. Fetch the standard card at `http://127.0.0.1:8787/.well-known/agent-card.json`. This is a direct Message response, not a persistent Task. For diagnostics: `curl http://127.0.0.1:8787/healthz` or `curl http://127.0.0.1:8787/v0/local/info`. Stop with Ctrl+C. On Windows build `agentcell.exe` and use `.\agentcell.exe`.
 
 Create a second identity using `--data ./data-beta --name beta`; use a different local port. Nodes do **not** discover one another yet. Do not copy identity files to clone a node. Keep data directories private (Windows requires OS ACLs).
 
@@ -29,3 +29,7 @@ go vet ./...
 See [spec](SPEC.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [security](SECURITY.md), and [test plan](TEST_PLAN.md).
 
 Proposed license: Apache-2.0, pending maintainer confirmation before public publication.
+
+## Preview executables
+
+Successful CI runs publish an `agentcell-a2a-preview` artifact for six OS/architecture targets. See [test guide](docs/TRY-A2A.md). These are experimental builds, not a stable release.

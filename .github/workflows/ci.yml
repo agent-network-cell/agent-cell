@@ -14,9 +14,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go vet ./...
-      - run: go test ./...
-      - run: go build ./cmd/agentcell
+      - run: go mod verify
+      - run: go vet -mod=readonly ./...
+      - run: go test -mod=readonly ./...
+      - run: go build -mod=readonly ./cmd/agentcell
   race:
     runs-on: ubuntu-latest
     steps:
@@ -25,4 +26,37 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go test -race ./...
+      - run: go mod verify
+      - run: go test -mod=readonly -race ./...
+
+  packages:
+    needs: [test, race]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Cross-build six targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for os in windows darwin linux; do
+            for arch in amd64 arm64; do
+              suffix=""
+              if [ "$os" = windows ]; then suffix=".exe"; fi
+              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -mod=readonly -trimpath -o "dist/agentcell-$os-$arch$suffix" ./cmd/agentcell
+            done
+          done
+          cp docs/TRY-A2A.md dist/README.md
+          cd dist
+          sha256sum agentcell-* > SHA256SUMS.txt
+      - name: Upload executable packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentcell-a2a-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
