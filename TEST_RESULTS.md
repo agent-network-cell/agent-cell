@@ -19,3 +19,6 @@ PR run 46592943569 on 8c0311f: Windows, macOS, Linux test/vet/build and Linux ra
 
 ## Discovery prototype
 Local Go 1.23.2 Linux amd64: `GO111MODULE=off go test -v -race table.go table_test.go` passed on the exact Git blobs 0304aecd and d0558f4b. Full dependency-aware CI on d163042 succeeded for Windows, Linux, macOS and Linux race test; lock snapshot obtained from race job 142465186072. Real multicast and cross-device tests tracked separately. The A2A binary smoke test on prior artifact 15461145371 passed local Linux AMD64 two-node Echo, identity and safe bind checks.
+
+## Secure transport core
+Local Linux amd64 Go 1.23.2: go test ./internal/identity ./internal/securetransport, go test -race ./internal/securetransport, go vet ./internal/securetransport ./internal/identity PASS. Exact local Git blob hashes: identity.go 21372b62948adca87e9a87ddc5db2bfc00a61a24, tls.go 2b200f52bd513fae94ff8c852af353c3d20a5db8, tls_test.go f5f23afe54925e22ca1cd487c75a0ce99b1048ad, trust.go a15a6ee251eb016e4131bd0e5472ddd19b7aeb3e. Tested real TLS transport, not yet full SDK integration. Full CI and private IPv4 binary smoke pending.

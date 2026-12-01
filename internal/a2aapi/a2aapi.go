@@ -1,4 +1,4 @@
-// Package a2aapi adapts the official A2A SDK to the Cell's local-only Echo skill.
+// Package a2aapi adapts the official A2A SDK to the Cell's bounded Echo skill.
 package a2aapi
 
 import (
@@ -24,6 +24,11 @@ const maxRequest = 64 << 10
 // Register mounts an A2A 1.0 JSON-RPC endpoint and public Agent Card.
 // The caller MUST bind the HTTP listener to loopback.
 func Register(mux *http.ServeMux, baseURL, name, version string) {
+	register(mux, baseURL, name, version, false)
+}
+
+// secure registration is private: only SecureHandler may expose it.
+func register(mux *http.ServeMux, baseURL, name, version string, secure bool) {
 	card := &a2a.AgentCard{
 		Name: name,
 		Description: "Local Agent Cell with a deterministic text Echo skill",
@@ -40,6 +45,13 @@ func Register(mux *http.ServeMux, baseURL, name, version string) {
 			Examples: []string{"Hello, Cell!"},
 		}},
 	}
+	if secure {
+		card.Description = "Agent Cell Echo over explicitly paired mutual TLS"
+		card.SecuritySchemes = a2a.NamedSecuritySchemes{
+			"cell-mtls": a2a.MutualTLSSecurityScheme{Description: "TLS 1.3, explicit Ed25519 public key fingerprints"},
+		}
+		card.SecurityRequirements = a2a.SecurityRequirementsOptions{{"cell-mtls": {}}}
+	}
 	executor := a2asrv.AgentExecutorFunc(echo)
 	handler := a2asrv.NewJSONRPCHandler(a2asrv.NewHandler(executor))
 	mux.Handle("GET "+a2asrv.WellKnownAgentCardPath, a2asrv.NewStaticAgentCardHandler(card))
@@ -47,8 +59,12 @@ func Register(mux *http.ServeMux, baseURL, name, version string) {
 	slots := make(chan struct{}, 16)
 	mux.Handle("POST /a2a", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
-		if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() || r.Header.Get("Origin") != "" {
-			http.Error(w, "loopback clients only", http.StatusForbidden)
+		validHost := err == nil && net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback()
+		if secure {
+			validHost = r.TLS != nil && r.TLS.HandshakeComplete && r.Host == strings.TrimPrefix(baseURL, "https://")
+		}
+		if !validHost || r.Header.Get("Origin") != "" {
+			http.Error(w, "invalid origin or transport", http.StatusForbidden)
 			return
 		}
 		select {
@@ -59,6 +75,9 @@ func Register(mux *http.ServeMux, baseURL, name, version string) {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
+		if secure && !secureEchoRequest(w, r) {
+			return
+		}
 		handler.ServeHTTP(w, r)
 	}))
 }
@@ -110,16 +129,23 @@ func Send(ctx context.Context, baseURL, message string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext}
+	defer transport.CloseIdleConnections()
+	return send(ctx, base, message, newHTTPClient(transport), localURL)
+}
+
+func newHTTPClient(transport *http.Transport) *http.Client {
+	return &http.Client{Transport: transport, Timeout: 5 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("redirects are disabled") }}
+}
+
+func send(ctx context.Context, base *url.URL, message string, httpClient *http.Client, validate func(string) (*url.URL, error)) (string, error) {
 	if base.Path != "" && base.Path != "/" {
 		return "", errors.New("provide a base URL, not a path")
 	}
 	if len(message) == 0 || len(message) > maxText {
 		return "", errors.New("message must contain 1–8192 bytes")
 	}
-	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 3*time.Second}).DialContext}
-	defer transport.CloseIdleConnections()
-	httpClient := &http.Client{Transport: transport, Timeout: 5*time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error {return errors.New("redirects are disabled")}}
 	resolver := agentcard.NewResolver(httpClient)
 	card, err := resolver.Resolve(ctx, base.String())
 	if err != nil {
@@ -130,8 +156,8 @@ func Send(ctx context.Context, baseURL, message string) (string, error) {
 		if iface == nil || iface.ProtocolBinding != a2a.TransportProtocolJSONRPC || iface.ProtocolVersion != a2a.Version {
 			continue
 		}
-		u, err := localURL(iface.URL)
-		if err == nil && strings.EqualFold(u.Host, base.Host) {
+		u, err := validate(iface.URL)
+		if err == nil && u.Scheme == base.Scheme && strings.EqualFold(u.Host, base.Host) && u.Path == "/a2a" && u.RawPath == "" {
 			selected = append(selected, iface)
 		}
 	}
