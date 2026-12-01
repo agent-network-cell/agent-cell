@@ -46,7 +46,7 @@ func TestOfficialClientAndCard(t *testing.T) {
 	defer cancel()
 	card, err := agentcard.DefaultResolver.Resolve(ctx, s.URL)
 	if err != nil { t.Fatal(err) }
-	if card.Name != "test-cell" || len(card.Skills) != 1 || card.Skills[0].ID != "echo" || len(card.SupportedInterfaces) != 1 || card.SupportedInterfaces[0].ProtocolVersion != a2a.Version {
+	if card.Name != "test-cell" || len(card.Skills) != 3 || card.Skills[0].ID != "echo" || len(card.SupportedInterfaces) != 1 || card.SupportedInterfaces[0].ProtocolVersion != a2a.Version {
 		t.Fatalf("unexpected card: %+v", card)
 	}
 	c, err := a2aclient.NewFromCard(ctx, card)

@@ -68,7 +68,7 @@ jobs:
       - name: Upload executable packages
         uses: actions/upload-artifact@v4
         with:
-          name: agentcell-mobility-preview
+          name: agentcell-skills-preview
           path: dist/
           if-no-files-found: error
           retention-days: 30

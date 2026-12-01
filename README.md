@@ -2,11 +2,11 @@
 
 The smallest unit of the Agent Internet. / 智能体互联网的最小组成单元。
 
-**Current branch: 0.1.0-mobility-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. No LLM, persistent task runtime, automatic trust, or stable release yet.
+**Current branch: 0.1.0-skills-preview (experimental).** Official A2A 1.0 Go SDK v2.9.0; persistent Ed25519 identity; mDNS/DNS-SD local discovery; explicitly paired TLS 1.3 Echo; zero-config startup and ID-based routing; automatic single-interface LAN session supervision. No LLM, persistent task runtime, automatic trust, or stable release yet.
 
 ## Quick start
 
-Download the six-platform `agentcell-mobility-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
+Download the six-platform `agentcell-skills-preview` artifact from successful [CI runs](https://github.com/agent-network-cell/agent-cell/actions), or build with Go 1.26+:
 
 ```sh
 go build -mod=readonly -o agentcell ./cmd/agentcell
@@ -49,3 +49,6 @@ go test -mod=readonly -race ./...
 CI includes an isolated Linux network namespace test of actual IPv4 removal and reassignment (requires root only on a disposable test runner). Native Windows/macOS interface changes and physical devices still need verification.
 
 See [test guide](docs/TRY-A2A.md), [spec](SPEC.md), [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md), [test plan](TEST_PLAN.md) and [results](TEST_RESULTS.md). Proposed Apache-2.0 license remains pending maintainer confirmation.
+
+## Native skills preview
+`agentcell skills` lists built-in Echo, Unicode uppercase and SHA-256. All are deterministic bounded text functions with no tools or external I/O. Existing pairings permit Echo only. To call an additional skill, both local administrators must grant that skill to the respective peer: `agentcell trust grant-skill --data DIR --peer ID --skill text.upper`. `trust revoke-skill` removes just that skill; revoking pairing also removes extra grants. Serialize local administrative trust changes. `send --peer ID --skill text.upper "hello"` calls a specific provider. `call --skill text.upper "hello"` uses fresh discovery, filters by local grants, authenticates candidate cards and chooses the first advertising provider. The receiver independently enforces permission; no automatic retry after submitting an RPC. All nodes currently have the same compiled native skills. Skill selection uses a Cell-specific A2A message metadata key, not a standardized A2A skill invocation method. No LLM, dynamic code, durable tasks or automatic learning yet.

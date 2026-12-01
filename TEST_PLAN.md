@@ -18,3 +18,6 @@ Test first start without init, restart preserving identity, corrupt identity fai
 
 ## Mobility gates
 Test the supervisor with injected interface snapshots and real TCP listeners: change, disappearance, recovery, failed start retry, unexpected exit, old socket closed, no overlap, cancellation. Clear the peer table on generation change. Regression: zero-config dual-process real multicast and pinned ID-only Echo, offline mode, identity persistence. Physical/isolated network namespace validation must additionally change a live interface address, remove and restore network, verify local diagnostics remain available, observe new advertisements and successful ID-only Echo without restarting, and test actual OS suspend/resume. Do not equate injected network snapshots with physical NIC changes.
+
+## Native skills tests
+Unit: registry immutability, Unicode uppercase, known SHA-256 vector, malformed selectors/input, cancellation, grant isolation/revocation. Integration: authenticated cards, explicit two-sided grants, one-sided rejection, successful remote skill, revocation without breaking Echo. Existing network namespace and Echo regression gates remain. Capability routing CLI smoke must verify provider choice from authenticated card, no local permission bypass, one submitted RPC. No physical device claim.
