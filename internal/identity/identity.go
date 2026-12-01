@@ -123,3 +123,12 @@ func LoadKey(dir string) (ed25519.PrivateKey, error) {
 	}
 	return ed25519.NewKeyFromSeed(r.Seed), nil
 }
+
+// Ensure creates an identity only if the existing record is absent. Corrupt
+// or unreadable records fail closed and are never silently replaced.
+func Ensure(dir,name string) (Public,error) {
+	id,err:=Load(dir)
+	if err==nil {return id,nil}
+	if !errors.Is(err,os.ErrNotExist) {return Public{},err}
+	return Init(dir,name)
+}
