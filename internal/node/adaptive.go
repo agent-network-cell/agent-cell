@@ -54,7 +54,7 @@ func ServeAdaptive(ctx context.Context, local net.Listener, id identity.Public, 
 		done:=make(chan struct{})
 		go func(){
 			defer close(done)
-			err:=a2aapi.ServeSecure(sessionCtx,listener,id.Name,"0.1.0-mobility-preview",cert,store)
+			err:=a2aapi.ServeSecure(sessionCtx,listener,id.Name,"0.1.0-skills-preview",cert,store)
 			stop()
 			listener.Close()
 			endpoint.Store("")

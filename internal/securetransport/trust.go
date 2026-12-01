@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/agent-network-cell/agent-cell/internal/skills"
 )
 
 const permission = "echo\n"
@@ -88,6 +90,13 @@ func (s Store) Revoke(id string) error {
 	p, err := s.path(id)
 	if err != nil {
 		return err
+	}
+	// Remove all extra grants before removing the pairing. Local administrative
+	// commands must be serialized; re-pairing does not resurrect old grants.
+	for _,skill:=range skills.List(){
+		if skill.ID!="echo"{
+			if err:=s.RevokeSkill(id,skill.ID);err!=nil{return err}
+		}
 	}
 	err = os.Remove(p)
 	if errors.Is(err, os.ErrNotExist) {

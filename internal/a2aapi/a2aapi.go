@@ -16,22 +16,24 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2aclient"
 	"github.com/a2aproject/a2a-go/v2/a2aclient/agentcard"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
+	"github.com/agent-network-cell/agent-cell/internal/skills"
 )
 
-const maxText = 8192
+const maxText = skills.MaxText
 const maxRequest = 64 << 10
 
 // Register mounts an A2A 1.0 JSON-RPC endpoint and public Agent Card.
 // The caller MUST bind the HTTP listener to loopback.
 func Register(mux *http.ServeMux, baseURL, name, version string) {
-	register(mux, baseURL, name, version, false)
+	register(mux, baseURL, name, version, nil)
 }
 
 // secure registration is private: only SecureHandler may expose it.
-func register(mux *http.ServeMux, baseURL, name, version string, secure bool) {
+func register(mux *http.ServeMux, baseURL, name, version string, authorizeSkill func(*http.Request,string) bool) {
+	secure:=authorizeSkill!=nil
 	card := &a2a.AgentCard{
 		Name: name,
-		Description: "Local Agent Cell with a deterministic text Echo skill",
+		Description: "Agent Cell native deterministic text skills",
 		Version: version,
 		SupportedInterfaces: []*a2a.AgentInterface{
 			a2a.NewAgentInterface(baseURL+"/a2a", a2a.TransportProtocolJSONRPC),
@@ -39,14 +41,10 @@ func register(mux *http.ServeMux, baseURL, name, version string, secure bool) {
 		DefaultInputModes: []string{"text/plain"},
 		DefaultOutputModes: []string{"text/plain"},
 		Capabilities: a2a.AgentCapabilities{},
-		Skills: []a2a.AgentSkill{{
-			ID: "echo", Name: "Echo", Description: "Returns a single text part unchanged.",
-			Tags: []string{"echo", "diagnostic"},
-			Examples: []string{"Hello, Cell!"},
-		}},
+		Skills: nativeCardSkills(),
 	}
 	if secure {
-		card.Description = "Agent Cell Echo over explicitly paired mutual TLS"
+		card.Description = "Agent Cell native skills over explicitly paired mutual TLS"
 		card.SecuritySchemes = a2a.NamedSecuritySchemes{
 			"cell-mtls": a2a.MutualTLSSecurityScheme{Description: "TLS 1.3, explicit Ed25519 public key fingerprints"},
 		}
@@ -75,7 +73,7 @@ func register(mux *http.ServeMux, baseURL, name, version string, secure bool) {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
-		if secure && !secureEchoRequest(w, r) {
+		if secure && !secureSkillRequest(w, r, authorizeSkill) {
 			return
 		}
 		handler.ServeHTTP(w, r)
@@ -102,7 +100,12 @@ func echo(ctx context.Context, ec *a2asrv.ExecutorContext) iter.Seq2[a2a.Event, 
 			yield(nil, a2a.ErrInvalidParams)
 			return
 		}
-		msg := a2a.NewMessage(a2a.MessageRoleAgent, a2a.NewTextPart(string(t)))
+		id,err:=skills.Selected(m.Metadata)
+		if err!=nil{yield(nil,a2a.ErrInvalidParams);return}
+		out,err:=skills.Execute(ctx,id,string(t))
+		if err!=nil{yield(nil,a2a.ErrInvalidParams);return}
+		msg := a2a.NewMessage(a2a.MessageRoleAgent, a2a.NewTextPart(out))
+		if id!="echo"{msg.Metadata=map[string]any{skills.Selector:id}}
 		msg.ContextID = ec.ContextID
 		yield(msg, nil)
 	}
@@ -131,7 +134,7 @@ func Send(ctx context.Context, baseURL, message string) (string, error) {
 	}
 	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext}
 	defer transport.CloseIdleConnections()
-	return send(ctx, base, message, newHTTPClient(transport), localURL)
+	return send(ctx, base, message, newHTTPClient(transport), localURL,"echo")
 }
 
 func newHTTPClient(transport *http.Transport) *http.Client {
@@ -139,7 +142,8 @@ func newHTTPClient(transport *http.Transport) *http.Client {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("redirects are disabled") }}
 }
 
-func send(ctx context.Context, base *url.URL, message string, httpClient *http.Client, validate func(string) (*url.URL, error)) (string, error) {
+func send(ctx context.Context, base *url.URL, message string, httpClient *http.Client, validate func(string) (*url.URL, error), skill string) (string, error) {
+	if !skills.Valid(skill){return "",errors.New("unknown skill")}
 	if base.Path != "" && base.Path != "/" {
 		return "", errors.New("provide a base URL, not a path")
 	}
@@ -151,6 +155,7 @@ func send(ctx context.Context, base *url.URL, message string, httpClient *http.C
 	if err != nil {
 		return "", fmt.Errorf("resolve Agent Card: %w", err)
 	}
+	if !hasSkill(card,skill){return "",fmt.Errorf("peer does not advertise skill %s",skill)}
 	var selected []*a2a.AgentInterface
 	for _, iface := range card.SupportedInterfaces {
 		if iface == nil || iface.ProtocolBinding != a2a.TransportProtocolJSONRPC || iface.ProtocolVersion != a2a.Version {
@@ -170,9 +175,9 @@ func send(ctx context.Context, base *url.URL, message string, httpClient *http.C
 		return "", err
 	}
 	defer client.Destroy()
-	result, err := client.SendMessage(ctx, &a2a.SendMessageRequest{
-		Message: a2a.NewMessage(a2a.MessageRoleUser, a2a.NewTextPart(message)),
-	})
+	request:=a2a.NewMessage(a2a.MessageRoleUser,a2a.NewTextPart(message))
+	if skill!="echo"{request.Metadata=map[string]any{skills.Selector:skill}}
+	result, err := client.SendMessage(ctx, &a2a.SendMessageRequest{Message:request})
 	if err != nil {
 		return "", err
 	}
@@ -180,9 +185,23 @@ func send(ctx context.Context, base *url.URL, message string, httpClient *http.C
 	if !ok || m.Role != a2a.MessageRoleAgent || len(m.Parts) != 1 || m.Parts[0] == nil {
 		return "", errors.New("expected a direct agent text message")
 	}
+	if skill!="echo" && m.Metadata[skills.Selector]!=skill{return "",errors.New("skill response selector mismatch")}
 	t, ok := m.Parts[0].Content.(a2a.Text)
 	if !ok {
 		return "", errors.New("expected text")
 	}
 	return string(t), nil
+}
+
+func nativeCardSkills() []a2a.AgentSkill{
+	out:=make([]a2a.AgentSkill,0)
+	for _,s:=range skills.List(){
+		out=append(out,a2a.AgentSkill{ID:s.ID,Name:s.Name,Description:s.Description,Tags:[]string{"text","native"},Examples:[]string{s.Example}})
+	}
+	return out
+}
+func hasSkill(card *a2a.AgentCard,id string)bool{
+	if card==nil{return false}
+	for _,s:=range card.Skills{if s.ID==id{return true}}
+	return false
 }

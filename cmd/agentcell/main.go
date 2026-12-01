@@ -21,9 +21,10 @@ import (
 	"github.com/agent-network-cell/agent-cell/internal/discovery"
 	"github.com/agent-network-cell/agent-cell/internal/node"
 	"github.com/agent-network-cell/agent-cell/internal/securetransport"
+	"github.com/agent-network-cell/agent-cell/internal/skills"
 )
 
-const version = "0.1.0-mobility-preview"
+const version = "0.1.0-skills-preview"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -33,7 +34,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: agentcell <init|info|start|send|peers|trust|version> [flags]")
+		return errors.New("usage: agentcell <init|info|start|send|call|skills|peers|trust|version> [flags]")
 	}
 	if args[0] == "version" {
 		if len(args) != 1 {
@@ -48,12 +49,19 @@ func run(args []string) error {
 	if args[0] == "trust" {
 		return trustCommand(args[1:])
 	}
+	if args[0]=="skills" {
+		if len(args)!=1{return errors.New("skills takes no arguments")}
+		return json.NewEncoder(os.Stdout).Encode(skills.List())
+	}
+	if args[0]=="call"{return callCommand(args[1:],defaultDir)}
 	if args[0] == "send" {
 		fs := flag.NewFlagSet("send", flag.ContinueOnError)
 		to := fs.String("to", "", "loopback HTTP or private IPv4 HTTPS base URL")
 		peer := fs.String("peer", "", "verified target fingerprint (required for HTTPS)")
+		skill:=fs.String("skill","echo","native skill ID")
 		data := fs.String("data", "", "local identity directory (required for HTTPS)")
 		if err := fs.Parse(args[1:]); err != nil { return err }
+		if !skills.Valid(*skill){return errors.New("unknown skill")}
 		if fs.NArg() != 1 { return errors.New("usage: agentcell send --peer FINGERPRINT [--data DIR] MESSAGE") }
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
@@ -63,7 +71,7 @@ func run(args []string) error {
 			if *peer == "" {return errors.New("secure send requires --peer")}
 			if *data=="" {*data=defaultDir}
 			store:=securetransport.Store{Dir:*data}
-			if !store.Allowed(*peer) {return errors.New("peer has no local Echo permission")}
+			if !store.AllowedSkill(*peer,*skill) {return errors.New("peer skill has no local permission")}
 			if *to=="" {
 				id,err:=identity.Load(*data)
 				if err!=nil {return err}
@@ -78,9 +86,9 @@ func run(args []string) error {
 			if e != nil { return e }
 			cert, e := securetransport.Certificate(key)
 			if e != nil { return e }
-			reply, err = a2aapi.SendSecure(ctx, *to, fs.Arg(0), *peer, cert, securetransport.Store{Dir: *data})
+			reply, err = a2aapi.SendSecureSkill(ctx, *to, fs.Arg(0), *peer,*skill, cert, securetransport.Store{Dir: *data})
 		} else {
-			if *peer != "" || *data != "" { return errors.New("--peer and --data require HTTPS") }
+			if *peer != "" || *data != "" || *skill!="echo" { return errors.New("explicit peer, data or non-Echo skill requires HTTPS") }
 			reply, err = a2aapi.Send(ctx, *to, fs.Arg(0))
 		}
 		if err != nil {return err}
@@ -192,27 +200,40 @@ func serveBoth(ctx context.Context, local, secure net.Listener, id identity.Publ
 }
 
 func trustCommand(args []string) error {
-	if len(args) == 0 { return errors.New("usage: agentcell trust <add|revoke|list> --data DIR [--peer FINGERPRINT]") }
+	if len(args) == 0 { return errors.New("usage: agentcell trust <add|revoke|list|grant-skill|revoke-skill> --data DIR [--peer FINGERPRINT]") }
 	fs := flag.NewFlagSet("trust "+args[0], flag.ContinueOnError)
 	dir := fs.String("data", "", "existing local identity directory")
 	peer := fs.String("peer", "", "out-of-band verified peer fingerprint")
+	skill:=fs.String("skill","","extra native skill ID")
 	if err := fs.Parse(args[1:]); err != nil { return err }
 	if fs.NArg() != 0 || *dir == "" { return errors.New("trust requires --data and no positional arguments") }
 	id, err := identity.Load(*dir)
 	if err != nil { return err }
 	store := securetransport.Store{Dir: *dir}
 	switch args[0] {
+	case "grant-skill":
+		return store.GrantSkill(*peer,*skill)
+	case "revoke-skill":
+		return store.RevokeSkill(*peer,*skill)
 	case "add":
+		if *skill!=""{return errors.New("use grant-skill for extra permissions")}
 		if *peer == id.ID { return errors.New("cannot pair with self") }
 		if err := store.Allow(*peer); err != nil { return err }
 		fmt.Println("Echo allowed for", *peer)
 	case "revoke":
+		if *skill!=""{return errors.New("use revoke-skill for extra permissions")}
 		if err := store.Revoke(*peer); err != nil { return err }
 		fmt.Println("Echo revoked for", *peer)
 	case "list":
 		if *peer != "" { return errors.New("list does not take --peer") }
 		ids, err := store.List()
 		if err != nil { return err }
+		if *skill!=""{
+			if !skills.Valid(*skill){return errors.New("unknown skill")}
+			filtered:=make([]string,0)
+			for _,p:=range ids{if store.AllowedSkill(p,*skill){filtered=append(filtered,p)}}
+			ids=filtered
+		}
 		return json.NewEncoder(os.Stdout).Encode(ids)
 	default:
 		return errors.New("unknown trust command")

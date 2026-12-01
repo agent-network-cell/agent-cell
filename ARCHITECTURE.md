@@ -14,3 +14,6 @@ Decisions: Go standard library bootstrap (Go 1.23 available locally); choose a s
 
 ## Network mobility
 The local HTTP server remains independent of the supervised LAN generation. The supervisor polls a selected interface/address/prefix snapshot, cancels and joins the old session on change, retries on failure, and publishes the new bound HTTPS endpoint to the local status API. Every session creates a new certificate from the existing key, not a new identity. No external service or additional dependency is required.
+
+## Native skills
+`internal/skills` owns the static registry, descriptors and deterministic execution. A2A card generation and dispatch share the registry. `internal/securetransport` maintains independent extra skill grants. `agentcell call` performs bounded pre-RPC discovery/card inspection; execution remains A2A SendMessage. This is capability selection by a CLI caller, not an autonomous planner.

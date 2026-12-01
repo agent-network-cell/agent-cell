@@ -30,3 +30,6 @@ Run `agentcell start --data ./alpha` and `agentcell start --data ./beta` in sepa
 
 ## Mobility preview
 Use default automatic startup. When a suitable interface disappears, loopback diagnostics remain available; when a suitable interface appears, a new LAN listener and advertisement are created. Inspect `agentcell peers --from <printed-loopback-address>` for `secure_endpoint`. A peer can then perform a fresh ID lookup without re-pairing. A request interrupted by the change may fail; retry manually only when safe. Explicit secure-listen and offline modes retain their documented behavior.
+
+## Native skills
+After pairing Alpha and Beta, grant text.upper in both directories with trust grant-skill --data DIR --peer ID --skill text.upper. Run agentcell call --data ./alpha --skill text.upper "hello"; expected HELLO. Revoke the grant on Beta and confirm a call fails; Echo remains available. No dynamic installation.
